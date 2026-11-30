@@ -642,6 +642,75 @@ const Scanner = (function () {
  *   -> window.APP_CONFIG = { execUrl: 'https://script.google.com/macros/s/.../exec' }
  * Semua modul lain memanggil server lewat Auth.call, jadi tidak ada yang perlu tahu bedanya.
  * Kontrak sama untuk keduanya: ok(hasil) bila berhasil, fail(galat) bila jaringan/server gagal. */
+
+/* ---------- BackGuard: tombol Back (Android) menutup dialog/sheet/kamera teratas, bukan keluar dari aplikasi ----------
+ * Setiap .overlay / .cam-overlay yang tampil menambah satu entri riwayat sementara; Back menutup yang paling atas
+ * dengan menekan tombol Batal/Tutup miliknya (supaya logika tutupnya sendiri tetap berjalan). */
+const BackGuard = (function () {
+  const SEL = '.overlay, .cam-overlay';
+  let order = [], pushed = 0, ignore = 0;
+  function visible(el) { return !el.hidden; }
+  function closeBtn(el) {
+    const x = el.querySelector('.cam-x');
+    if (x) return x;
+    const bs = el.querySelectorAll('button');
+    for (let i = 0; i < bs.length; i++) {
+      const t = (bs[i].textContent || '').trim(), id = bs[i].id || '';
+      if (/^(batal|batalkan|tutup|selesai|tidak)\b/i.test(t) || /(cancel|close|abort|no)$/i.test(id) || /(cancel|close|abort)/i.test(id)) {
+        if (bs[i].offsetParent !== null || getComputedStyle(bs[i]).position === 'fixed') return bs[i];
+      }
+    }
+    return null;
+  }
+  function opened(el) {
+    if (order.indexOf(el) >= 0) return;
+    order.push(el);
+    try { history.pushState({ macOv: 1 }, ''); pushed++; } catch (e) { /* abaikan */ }
+  }
+  function closed(el) {
+    const i = order.indexOf(el); if (i < 0) return;
+    order.splice(i, 1);
+    if (pushed > 0) { pushed--; ignore++; try { history.back(); } catch (e) { ignore--; } }
+  }
+  function sync(el) { if (visible(el)) opened(el); else closed(el); }
+  function init() {
+    document.querySelectorAll(SEL).forEach(function (el) { if (visible(el)) opened(el); });
+    new MutationObserver(function (recs) {
+      recs.forEach(function (r) {
+        if (r.type === 'attributes' && r.target.matches && r.target.matches(SEL)) sync(r.target);
+        else if (r.type === 'childList') {
+          r.addedNodes.forEach(function (n) { if (n.nodeType === 1 && n.matches(SEL)) sync(n); });
+          r.removedNodes.forEach(function (n) { if (n.nodeType === 1 && order.indexOf(n) >= 0) closed(n); });
+        }
+      });
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('popstate', function () {
+      if (ignore > 0) { ignore--; return; }
+      if (pushed > 0) pushed--;
+      let el = null;
+      while (order.length && !el) { const c = order[order.length - 1]; if (c.isConnected && visible(c)) el = c; else order.pop(); }
+      if (!el) return;
+      const b = closeBtn(el);
+      // order dibersihkan oleh pengamat saat dialog benar-benar tertutup; entri riwayat sudah dilepas oleh Back ini
+      order.splice(order.indexOf(el), 1);
+      if (b) b.click(); else el.hidden = true;
+      if (visible(el)) order.push(el); // tidak mau menutup (mis. proses berjalan): tetap terdaftar, pasang ulang entri
+      if (visible(el)) { try { history.pushState({ macOv: 1 }, ''); pushed++; } catch (e) { /* abaikan */ } }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  return {};
+})();
+
+/* ---------- Cache offline (service worker): tampilan tetap terbuka saat sinyal hilang. Data tetap butuh sinyal. ---------- */
+(function () {
+  try {
+    if (!('serviceWorker' in navigator) || location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+    if (/(^|\.)google(usercontent)?\.com$/.test(location.hostname)) return; // bukan di /exec Apps Script
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  } catch (e) { /* abaikan */ }
+})();
+
 const Theme = (function () {
   const KEY = 'mac_theme_v1';
   const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -652,7 +721,7 @@ const Theme = (function () {
     if (m === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', m);
     const eff = effective();
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', eff === 'dark' ? '#0E1215' : '#0F6E51');
+    if (meta) meta.setAttribute('content', eff === 'dark' ? '#0B100E' : '#0F6E51');
     document.querySelectorAll('[data-theme-btn]').forEach(function (b) {
       b.setAttribute('aria-label', eff === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap');
       b.title = eff === 'dark' ? 'Tema terang' : 'Tema gelap';

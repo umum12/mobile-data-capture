@@ -642,6 +642,75 @@ const Scanner = (function () {
  *   -> window.APP_CONFIG = { execUrl: 'https://script.google.com/macros/s/.../exec' }
  * Semua modul lain memanggil server lewat Auth.call, jadi tidak ada yang perlu tahu bedanya.
  * Kontrak sama untuk keduanya: ok(hasil) bila berhasil, fail(galat) bila jaringan/server gagal. */
+
+/* ---------- BackGuard: tombol Back (Android) menutup dialog/sheet/kamera teratas, bukan keluar dari aplikasi ----------
+ * Setiap .overlay / .cam-overlay yang tampil menambah satu entri riwayat sementara; Back menutup yang paling atas
+ * dengan menekan tombol Batal/Tutup miliknya (supaya logika tutupnya sendiri tetap berjalan). */
+const BackGuard = (function () {
+  const SEL = '.overlay, .cam-overlay';
+  let order = [], pushed = 0, ignore = 0;
+  function visible(el) { return !el.hidden; }
+  function closeBtn(el) {
+    const x = el.querySelector('.cam-x');
+    if (x) return x;
+    const bs = el.querySelectorAll('button');
+    for (let i = 0; i < bs.length; i++) {
+      const t = (bs[i].textContent || '').trim(), id = bs[i].id || '';
+      if (/^(batal|batalkan|tutup|selesai|tidak)\b/i.test(t) || /(cancel|close|abort|no)$/i.test(id) || /(cancel|close|abort)/i.test(id)) {
+        if (bs[i].offsetParent !== null || getComputedStyle(bs[i]).position === 'fixed') return bs[i];
+      }
+    }
+    return null;
+  }
+  function opened(el) {
+    if (order.indexOf(el) >= 0) return;
+    order.push(el);
+    try { history.pushState({ macOv: 1 }, ''); pushed++; } catch (e) { /* abaikan */ }
+  }
+  function closed(el) {
+    const i = order.indexOf(el); if (i < 0) return;
+    order.splice(i, 1);
+    if (pushed > 0) { pushed--; ignore++; try { history.back(); } catch (e) { ignore--; } }
+  }
+  function sync(el) { if (visible(el)) opened(el); else closed(el); }
+  function init() {
+    document.querySelectorAll(SEL).forEach(function (el) { if (visible(el)) opened(el); });
+    new MutationObserver(function (recs) {
+      recs.forEach(function (r) {
+        if (r.type === 'attributes' && r.target.matches && r.target.matches(SEL)) sync(r.target);
+        else if (r.type === 'childList') {
+          r.addedNodes.forEach(function (n) { if (n.nodeType === 1 && n.matches(SEL)) sync(n); });
+          r.removedNodes.forEach(function (n) { if (n.nodeType === 1 && order.indexOf(n) >= 0) closed(n); });
+        }
+      });
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('popstate', function () {
+      if (ignore > 0) { ignore--; return; }
+      if (pushed > 0) pushed--;
+      let el = null;
+      while (order.length && !el) { const c = order[order.length - 1]; if (c.isConnected && visible(c)) el = c; else order.pop(); }
+      if (!el) return;
+      const b = closeBtn(el);
+      // order dibersihkan oleh pengamat saat dialog benar-benar tertutup; entri riwayat sudah dilepas oleh Back ini
+      order.splice(order.indexOf(el), 1);
+      if (b) b.click(); else el.hidden = true;
+      if (visible(el)) order.push(el); // tidak mau menutup (mis. proses berjalan): tetap terdaftar, pasang ulang entri
+      if (visible(el)) { try { history.pushState({ macOv: 1 }, ''); pushed++; } catch (e) { /* abaikan */ } }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  return {};
+})();
+
+/* ---------- Cache offline (service worker): tampilan tetap terbuka saat sinyal hilang. Data tetap butuh sinyal. ---------- */
+(function () {
+  try {
+    if (!('serviceWorker' in navigator) || location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+    if (/(^|\.)google(usercontent)?\.com$/.test(location.hostname)) return; // bukan di /exec Apps Script
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  } catch (e) { /* abaikan */ }
+})();
+
 const Theme = (function () {
   const KEY = 'mac_theme_v1';
   const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -652,7 +721,7 @@ const Theme = (function () {
     if (m === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', m);
     const eff = effective();
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', eff === 'dark' ? '#0E1215' : '#0F6E51');
+    if (meta) meta.setAttribute('content', eff === 'dark' ? '#0B100E' : '#0F6E51');
     document.querySelectorAll('[data-theme-btn]').forEach(function (b) {
       b.setAttribute('aria-label', eff === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap');
       b.title = eff === 'dark' ? 'Tema terang' : 'Tema gelap';
@@ -1047,7 +1116,7 @@ const Auth = (function () {
         </div>
 
         <div class="field field-sm">
-          <label>Divisi</label>
+          <label for="fDivisi">Divisi</label>
           <input id="fDivisi" type="text" list="dlDivisi" autocomplete="off" enterkeyhint="next" data-next="fPemilik">
           <datalist id="dlDivisi"></datalist>
         </div>
@@ -1062,7 +1131,7 @@ const Auth = (function () {
 
         <div class="subgroup-label">Identitas Aset</div>
         <div class="field field-lg">
-          <label>Pemilik Aset</label>
+          <label for="fPemilik">Pemilik Aset</label>
           <div class="field-with-clear">
             <input id="fPemilik" type="text" autocomplete="off" enterkeyhint="next" data-next="fNamaAset">
             <button type="button" class="clear-btn" data-target="fPemilik"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg><span class="ms" aria-hidden="true">close</span></span></button>
@@ -1070,7 +1139,7 @@ const Auth = (function () {
         </div>
 
         <div class="field field-lg">
-          <label>Nama Aset / Tipe Aset <span class="req">*</span></label>
+          <label for="fNamaAset">Nama Aset / Tipe Aset <span class="req">*</span></label>
           <div class="field-with-clear">
             <input id="fNamaAset" type="text" class="req-box" autocomplete="off" enterkeyhint="next" data-next="fSerial">
             <button type="button" class="clear-btn" data-target="fNamaAset"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg><span class="ms" aria-hidden="true">close</span></span></button>
@@ -1081,7 +1150,7 @@ const Auth = (function () {
         <p class="hint-text" id="hintScan"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg><span class="ms" aria-hidden="true">info</span></span> Isi salah satu: Serial Number atau No. Inventaris — bisa diketik manual atau ditembak dengan barcode scanner USB/Bluetooth (otomatis masuk ke field yang sedang aktif)</p>
 
         <div class="field field-lg accent-serial">
-          <label>Serial Number</label>
+          <label for="fSerial">Serial Number</label>
           <div class="field-with-clear">
             <input id="fSerial" type="text" class="mono has-cam" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" data-next="fInventaris">
             <button type="button" class="cam-btn" data-target="fSerial" aria-label="Scan dengan kamera" title="Scan dengan kamera"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg><span class="ms" aria-hidden="true">qr_code_scanner</span></span></button>
@@ -1090,7 +1159,7 @@ const Auth = (function () {
         </div>
 
         <div class="field field-lg accent-inventaris">
-          <label>No. Inventaris</label>
+          <label for="fInventaris">No. Inventaris</label>
           <div class="field-with-clear">
             <input id="fInventaris" type="text" class="mono has-cam" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" data-next="fCatatan">
             <button type="button" class="cam-btn" data-target="fInventaris" aria-label="Scan dengan kamera" title="Scan dengan kamera"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5zm-6 8h1.5v1.5H13V13zm1.5 1.5H16V16h-1.5v-1.5zM16 13h1.5v1.5H16V13zm-3 3h1.5v1.5H13V16zm1.5 1.5H16V19h-1.5v-1.5zM16 16h1.5v1.5H16V16zm1.5-1.5H19V16h-1.5v-1.5zm0 3H19V19h-1.5v-1.5zM22 7h-2V4h-3V2h5v5zm0 15v-5h-2v3h-3v2h5zM2 22h5v-2H4v-3H2v5zM2 2v5h2V4h3V2H2z"/></svg><span class="ms" aria-hidden="true">qr_code_scanner</span></span></button>
@@ -1109,7 +1178,7 @@ const Auth = (function () {
           <button type="button" class="chip-manual" data-doc="foto" aria-expanded="false"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg><span class="ms" aria-hidden="true">photo_camera</span></span> Foto</button>
         </div>
         <div class="field field-lg" id="fieldCatatan" hidden>
-          <label>Catatan</label>
+          <label for="fCatatan">Catatan</label>
           <div class="field-with-clear">
             <textarea id="fCatatan" rows="2" placeholder="Kondisi detail, kerusakan, atau info tambahan..."></textarea>
             <button type="button" class="clear-btn" data-target="fCatatan"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg><span class="ms" aria-hidden="true">close</span></span></button>
@@ -1590,6 +1659,28 @@ const CamScan = (function () {
   .ci-act.undo,.ci-act.edit{color:var(--muted);}
   .ci-act.edit{width:40px;}
   .ci-act .mi{width:26px;height:26px;}
+  .cek-search{margin:0 0 12px;}
+  .cs-wrap{position:relative;display:flex;align-items:center;}
+  .cs-wrap input{width:100%;padding-left:42px;padding-right:44px;font-family:var(--font);font-weight:400;letter-spacing:0;text-transform:none;font-size:16px;}
+  .cs-wrap .cs-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);display:inline-flex;pointer-events:none;}
+  .cs-wrap .cs-ic .mi{width:22px;height:22px;}
+  .cs-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:var(--muted);font-size:24px;line-height:1;border-radius:50%;}
+  .cs-x[hidden]{display:none;}
+  .cs-meta{margin:8px 4px;font-size:13px;color:var(--muted);}
+  .cs-meta b{color:var(--text);}
+  .cs-meta.none{color:var(--bad-fg,#B42318);font-weight:600;}
+  .cek-search.on ~ .cek-tabs,.cek-search.on ~ .cek-list,.cek-search.on ~ .cek-more{display:none;}
+  #cekSearchList .cek-item.just{background:var(--ok-bg,#E6F4EE);}
+  #cekSearchList .cek-item .done-l{color:var(--ok-fg);font-weight:700;}
+  #cekSearchList .cek-item .out-l{color:var(--warn-fg,#B54708);font-weight:600;}
+  .ci-act.chk{background:var(--accent-bg);color:var(--accent-text);}
+  .ci-act.chk[disabled]{opacity:.5;}
+  .match-card{margin:6px 0 12px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);text-align:left;}
+  .match-card .mn{font-weight:700;font-size:16px;margin-bottom:6px;word-break:break-word;}
+  .match-card .mr{display:flex;gap:8px;font-size:14px;margin-top:3px;}
+  .match-card .mr span:first-child{flex:none;width:34px;color:var(--muted);}
+  .match-card .mr span:last-child{font-family:var(--mono);font-weight:600;word-break:break-all;}
+  .match-q{margin:0 0 14px;font-weight:600;}
   .cek-empty{padding:22px 14px;text-align:center;font-size:13.5px;color:var(--muted);}
   .cek-more{margin:8px 4px 0;font-size:12.5px;color:var(--muted);text-align:center;}
   .cek-more[hidden]{display:none;}
@@ -1661,6 +1752,16 @@ const CamScan = (function () {
 
   <div id="cekResult" class="cek-result" hidden role="status" aria-live="polite"></div>
 
+  <div class="cek-search" id="cekSearch">
+    <div class="cek-input-wrap cs-wrap">
+      <span class="cs-ic" aria-hidden="true"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><span class="ms" aria-hidden="true">search</span></span></span>
+      <input id="cekSearchInput" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Cari nama, SN, atau INV…" aria-label="Cari aset berdasarkan nama, serial, atau nomor inventaris">
+      <button type="button" id="cekSearchClear" class="cs-x" aria-label="Hapus pencarian" hidden>×</button>
+    </div>
+    <div id="cekSearchMeta" class="cs-meta" hidden role="status" aria-live="polite"></div>
+    <ul class="cek-list" id="cekSearchList" hidden></ul>
+  </div>
+
   <div class="cek-tabs" role="tablist">
     <button type="button" role="tab" data-list="belum" aria-selected="true">Belum dicek<span id="cekBelumN">0</span></button>
     <button type="button" role="tab" data-list="sudah" aria-selected="false">Sudah dicek<span id="cekSudahN">0</span></button>
@@ -1706,6 +1807,18 @@ const CamScan = (function () {
       <button type="submit" id="cekEditSave" class="btn-primary">Simpan</button>
     </div>
   </form>
+</div>
+
+<div id="cekMatchOverlay" class="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cekMatchTitle">
+    <h2 id="cekMatchTitle">Konfirmasi pemeriksaan</h2>
+    <div class="match-card" id="cekMatchCard"></div>
+    <p class="match-q">Apakah aset ini sudah cocok dan ditemukan secara fisik?</p>
+    <div class="modal-actions">
+      <button type="button" id="cekMatchNo" class="btn-secondary">Batal</button>
+      <button type="button" id="cekMatchYes" class="btn-danger" style="background:var(--accent);border-color:var(--accent)">Ya, Konfirmasi</button>
+    </div>
+  </div>
 </div>
 
 <div id="cekConfirm" class="overlay" hidden>
@@ -2061,6 +2174,103 @@ const Cek = (function () {
     }).catch(function (e) { Feedback.err(); toast(e.message); });
   }
 
+  /* ---------- Pencarian sebagian (nama / SN / INV) ---------- */
+  let sr = { q: '', records: [], count: 0, seq: 0, timer: null, pending: null, busy: false };
+  const SEARCH_MIN = 3;
+  const normQ = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  function searchMeta(html, cls) { const m = $('cekSearchMeta'); m.className = 'cs-meta' + (cls ? ' ' + cls : ''); m.innerHTML = html; m.hidden = !html; }
+
+  function searchRowHtml(r, justId) {
+    const l = recLines(r), sudah = !!r.dicek;
+    return '<li class="cek-item' + (justId === r.id ? ' just' : '') + '" data-id="' + esc(r.id) + '"><div class="ci-main"><b>' + esc(r.namaAset || r.kategori || '(tanpa nama)') + '</b>' +
+      '<span class="mono">' + esc('SN ' + (r.serial || '-') + ' · INV ' + (r.inventaris || '-')) + '</span>' +
+      (l.loc ? '<span>' + esc(l.loc) + '</span>' : '') +
+      (r.kondisi ? '<span>' + badge(r.kondisi) + '</span>' : '') +
+      (justId === r.id ? '<span class="done-l">✓ Berhasil dicek</span>' : (sudah ? '<span class="done-l">✓ Sudah dicek ' + esc(r.cekWaktu) + (r.cekOleh ? ' · ' + esc(r.cekOleh) : '') + '</span>' : '')) +
+      (r.inScope === false ? '<span class="out-l">Di luar cakupan</span>' : '') +
+      '</div><button type="button" class="ci-act chk" data-sact="mark" aria-label="' + (sudah ? 'Cek ulang aset ini' : 'Tandai sudah dicek') + '">' + MI.svg(sudah ? 'undo' : 'check_outline') + '</button></li>';
+  }
+  function renderSearch(justId) {
+    const ul = $('cekSearchList');
+    ul.hidden = !sr.records.length;
+    ul.innerHTML = sr.records.map(function (r) { return searchRowHtml(r, justId); }).join('');
+  }
+
+  function runSearch(q) {
+    const seq = ++sr.seq;
+    searchMeta('Mencari…');
+    return call('stokSearch', [q, Sheets.get(), flt]).then(function (r) {
+      if (seq !== sr.seq) return;
+      if (!r || r.authRequired) return;
+      if (r.status === 'ok') {
+        sr.records = r.records || []; sr.count = r.count || 0;
+        if (!sr.count) { renderSearch(); searchMeta('Aset tidak ditemukan', 'none'); return; }
+        renderSearch();
+        searchMeta(r.count > sr.records.length
+          ? '<b>' + r.count + '</b> hasil — menampilkan ' + sr.records.length + ' pertama. Ketik lebih spesifik untuk mempersempit.'
+          : '<b>' + r.count + '</b> hasil');
+      } else if (r.status === 'short') { sr.records = []; renderSearch(); searchMeta('Ketik minimal ' + SEARCH_MIN + ' karakter.'); }
+      else { sr.records = []; renderSearch(); searchMeta(esc(r.message || 'Pencarian gagal.'), 'none'); }
+    }).catch(function (e) {
+      if (seq !== sr.seq) return;
+      sr.records = []; renderSearch(); searchMeta(esc(e.message), 'none');
+    });
+  }
+
+  function onSearchInput() {
+    const v = $('cekSearchInput').value;
+    sr.q = v;
+    $('cekSearchClear').hidden = !v;
+    clearTimeout(sr.timer);
+    const on = v.trim().length > 0;
+    $('cekSearch').classList.toggle('on', on);
+    if (!on) { sr.seq++; sr.records = []; renderSearch(); searchMeta(''); return; }
+    if (normQ(v).length < SEARCH_MIN) { sr.seq++; sr.records = []; renderSearch(); searchMeta('Ketik minimal ' + SEARCH_MIN + ' karakter.'); return; }
+    sr.timer = setTimeout(function () { runSearch(v); }, 280);
+  }
+  function clearSearch() {
+    clearTimeout(sr.timer); sr.seq++; sr.records = [];
+    $('cekSearchInput').value = ''; $('cekSearchClear').hidden = true; $('cekSearch').classList.remove('on');
+    renderSearch(); searchMeta('');
+  }
+
+  function openMatch(id) {
+    const r = sr.records.find(function (x) { return x.id === id; });
+    if (!r) return;
+    sr.pending = r;
+    $('cekMatchCard').innerHTML = '<div class="mn">' + esc(r.namaAset || r.kategori || '(tanpa nama)') + '</div>' +
+      '<div class="mr"><span>SN</span><span>' + esc(r.serial || '-') + '</span></div>' +
+      '<div class="mr"><span>INV</span><span>' + esc(r.inventaris || '-') + '</span></div>';
+    const y = $('cekMatchYes'); y.disabled = false; y.textContent = 'Ya, Konfirmasi';
+    $('cekMatchOverlay').hidden = false;
+  }
+  function closeMatch() { sr.pending = null; $('cekMatchOverlay').hidden = true; }
+
+  function confirmMatch() {
+    const r = sr.pending;
+    if (!r || sr.busy) return;
+    sr.busy = true;
+    const y = $('cekMatchYes'); y.disabled = true; y.textContent = 'Menyimpan…';
+    call('stokMark', [r.id, Sheets.get(), flt]).then(function (res) {
+      sr.busy = false; closeMatch();
+      if (!res || res.authRequired) return;
+      const inScope = res.inScope !== false, first = res.firstCheck !== false;
+      if (res.status === 'ok') {
+        const rec = Object.assign({}, res.record, { inScope: inScope });
+        if (inScope) { Feedback.ok(); toast('✓ Berhasil dicek: ' + (rec.namaAset || 'aset')); }
+        else { Feedback.warn(); toast('Dicatat, tetapi di luar cakupan: ' + (rec.namaAset || 'aset')); }
+        applyChecked(res.record, first, inScope);
+        sr.records = sr.records.map(function (x) { return x.id === rec.id ? rec : x; });
+        renderSearch(inScope ? rec.id : null);
+      } else if (res.status === 'already') {
+        Feedback.warn(); toast('Sudah dicek hari ini. Tidak dicatat dua kali.');
+        const rec = Object.assign({}, res.record, { inScope: inScope });
+        sr.records = sr.records.map(function (x) { return x.id === rec.id ? rec : x; }); renderSearch();
+      } else { Feedback.err(); toast(res.message || 'Gagal menyimpan. Coba lagi.'); }
+    }).catch(function (e) { sr.busy = false; closeMatch(); Feedback.err(); toast(e.message || 'Gagal menyimpan.'); });
+  }
+
   function doUnmark(id) {
     call('stokUnmark', [id, Sheets.get(), flt]).then(function (r) {
       if (!r || r.authRequired) return;
@@ -2274,6 +2484,18 @@ const Cek = (function () {
     $('cekEditForm').addEventListener('submit', function (e) { e.preventDefault(); saveEdit(); });
     $('cekEditCancel').addEventListener('click', function () { if (!editBusy) closeEdit(); });
     $('cekEditOverlay').addEventListener('click', function (e) { if (e.target === $('cekEditOverlay') && !editBusy) closeEdit(); });
+    $('cekSearchInput').addEventListener('input', onSearchInput);
+    $('cekSearchInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(sr.timer); if (normQ(this.value).length >= SEARCH_MIN) runSearch(this.value); this.blur(); } });
+    $('cekSearchClear').addEventListener('click', function () { clearSearch(); $('cekSearchInput').focus(); });
+    $('cekSearchList').addEventListener('click', function (e) {
+      const b = e.target.closest ? e.target.closest('[data-sact]') : null;
+      if (!b) return;
+      Feedback.unlock();
+      const li = b.closest('.cek-item'); if (li) openMatch(li.getAttribute('data-id'));
+    });
+    $('cekMatchNo').addEventListener('click', function () { if (!sr.busy) closeMatch(); });
+    $('cekMatchYes').addEventListener('click', confirmMatch);
+    $('cekMatchOverlay').addEventListener('click', function (e) { if (e.target === $('cekMatchOverlay') && !sr.busy) closeMatch(); });
     $('cekConfirmNo').addEventListener('click', function () { confirmCb = null; $('cekConfirm').hidden = true; });
     $('cekConfirmYes').addEventListener('click', function () { const cb = confirmCb; confirmCb = null; $('cekConfirm').hidden = true; if (cb) cb(); });
     document.addEventListener('scannerchange', paintInputMode);
@@ -2292,11 +2514,12 @@ const Cek = (function () {
       loaded = false; loadSeq++; busy = false;
       st = { sheet: '', total: 0, dicek: 0, belumTotal: 0, belum: [], recent: [], tab: st.tab, overall: { total: 0, dicek: 0 }, options: emptyOptions() };
       $('cekFilterOverlay').hidden = true;
+      clearSearch(); $('cekMatchOverlay').hidden = true;
       $('cekResult').hidden = true; $('cekConfirm').hidden = true; $('cekEditOverlay').hidden = true; editRec = null; resultCtx = null; $('cekInput').value = '';
       try { CamScan.close(); } catch (e) {}
       render();
     },
-    onSheetChange: function () { loaded = false; $('cekResult').hidden = true; if (mode === 'cek') onEnter(); else $('cekSheetLbl').textContent = Sheets.label(); },
+    onSheetChange: function () { loaded = false; clearSearch(); $('cekResult').hidden = true; if (mode === 'cek') onEnter(); else $('cekSheetLbl').textContent = Sheets.label(); },
     mode: function () { return mode; },
     setMode: setMode
   };
@@ -3477,6 +3700,7 @@ try { if (localStorage.getItem('mac_mode_v1') === 'dash') Cek.setMode('dash', tr
     showToast('Gagal menghapus, periksa koneksi dan coba lagi.');
   }
 
+  let saveAttempt = null;
   function handleSave() {
     if (isSaving) return;
 
@@ -3499,6 +3723,13 @@ try { if (localStorage.getItem('mac_mode_v1') === 'dash') Cek.setMode('dash', tr
       showToast(errors.join(' '));
       return;
     }
+
+    // Satu id per "percobaan simpan": dipakai ulang bila isi form sama (mis. balasan server hilang), supaya server tidak membuat baris ganda
+    const sig = JSON.stringify([data.sheet, data.lantai, data.divisi, data.kategori, data.namaAset, data.kondisi, data.pemilik, data.serial, data.inventaris, data.catatan, data.foto ? data.foto.base64.length : 0]);
+    if (!saveAttempt || saveAttempt.sig !== sig) {
+      saveAttempt = { sig: sig, id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
+    }
+    data.clientId = saveAttempt.id;
 
     lastSavedSnapshot = { namaAset: data.namaAset, serial: data.serial, inventaris: data.inventaris };
     pendingSaveData = data;
@@ -3532,6 +3763,7 @@ try { if (localStorage.getItem('mac_mode_v1') === 'dash') Cek.setMode('dash', tr
       showToast((resp && resp.message) || 'Gagal menyimpan, coba lagi.');
       return;
     }
+    saveAttempt = null;
     if (navigator.vibrate) navigator.vibrate(50);
     saveSticky();
     if (resp.summary) renderStatusBar(resp.summary);
