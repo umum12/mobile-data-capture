@@ -116,12 +116,14 @@ fs.writeFileSync(path.join(OUT, 'config.js'),
 
 fs.readdirSync(path.join(SRC, 'favicon')).forEach(f => fs.copyFileSync(path.join(SRC, 'favicon', f), path.join(OUT, f)));
 
+fs.copyFileSync(path.join(SRC, 'sw.js'), path.join(OUT, 'sw.js'));
 fs.writeFileSync(path.join(OUT, 'manifest.webmanifest'), JSON.stringify({
-  name: 'MOBILE DATA CAPTURE', short_name: 'DATA CAPTURE', start_url: 'index.html', scope: './',
-  display: 'standalone', orientation: 'portrait', background_color: '#F3F7F5', theme_color: '#0F6E51',
+  id: './index.html', name: 'MOBILE DATA CAPTURE', short_name: 'DATA CAPTURE', lang: 'id', start_url: 'index.html', scope: './',
+  display: 'standalone', background_color: '#F1F4F2', theme_color: '#0F6E51',
   icons: [
     { src: 'favicon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-    { src: 'favicon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }
+    { src: 'favicon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: 'favicon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
   ]
 }, null, 2));
 
