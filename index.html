@@ -2022,6 +2022,7 @@ const Cek = (function () {
   /* ---------- Perubahan lokal setelah centang / batal ---------- */
   // firstCheck = pemeriksaan pertama aset ini (menambah progres); inScope = termasuk cakupan yang sedang aktif
   function applyChecked(rec, firstCheck, inScope) {
+    ixPatch(rec);
     if (firstCheck) st.overall.dicek = Math.min(st.overall.total, st.overall.dicek + 1);
     if (inScope) {
       const i = st.belum.findIndex(x => x.id === rec.id);
@@ -2036,6 +2037,7 @@ const Cek = (function () {
 
   // nowUnchecked = aset kembali belum pernah dicek; bila tidak, hanya pemeriksaan terakhirnya yang dibatalkan
   function applyUnchecked(rec, inScope, nowUnchecked) {
+    ixPatch(rec);
     if (nowUnchecked) st.overall.dicek = Math.max(0, st.overall.dicek - 1);
     if (inScope) {
       if (nowUnchecked) {
@@ -2177,6 +2179,57 @@ const Cek = (function () {
   /* ---------- Pencarian sebagian (nama / SN / INV) ---------- */
   let sr = { q: '', records: [], count: 0, seq: 0, timer: null, pending: null, busy: false };
   const SEARCH_MIN = 3;
+  // Indeks lokal: seluruh aset dimuat sekali, pencarian berikutnya instan tanpa menunggu server
+  let ix = { key: '', records: null, at: 0, loading: false };
+  const IX_FRESH_MS = 45000;
+  const ixKey = function () { return Sheets.get() + '|' + JSON.stringify(flt); };
+  function ixReady() { return !!(ix.records && ix.key === ixKey()); }
+  function ixDrop() { ix = { key: '', records: null, at: 0, loading: false }; }
+  function ixLoad() {
+    if (ix.loading || ixReady()) return;
+    const key = ixKey(); ix.loading = true;
+    call('stokIndex', [Sheets.get(), flt]).then(function (r) {
+      ix.loading = false;
+      if (!r || r.status !== 'ok' || key !== ixKey()) return;
+      ix = { key: key, records: r.records || [], at: Date.now(), loading: false };
+      const v = $('cekSearchInput').value;
+      if (v && normQ(v).length >= SEARCH_MIN) localSearch(v);
+    }).catch(function () { ix.loading = false; });
+  }
+  function ixPatch(rec) {
+    if (!ix.records || !rec) return;
+    for (let i = 0; i < ix.records.length; i++) {
+      if (ix.records[i].id === rec.id) { ix.records[i] = Object.assign({}, rec, { inScope: ix.records[i].inScope }); break; }
+    }
+  }
+  // Sama dengan aturan server: semua kata harus ada di nama / SN / INV; akhiran SN/INV didahulukan, lalu dalam cakupan
+  function localSearch(q) {
+    sr.seq++;
+    const words = String(q).slice(0, 100).split(/\s+/).map(normQ).filter(Boolean);
+    const joined = words.join('');
+    const hits = [];
+    const recs = ix.records;
+    for (let i = 0; i < recs.length; i++) {
+      const r = recs[i], nm = normQ(r.namaAset), sn = normQ(r.serial), inv = normQ(r.inventaris);
+      let all = true;
+      for (let w = 0; w < words.length; w++) { if (nm.indexOf(words[w]) < 0 && sn.indexOf(words[w]) < 0 && inv.indexOf(words[w]) < 0) { all = false; break; } }
+      if (!all) continue;
+      const endHit = (sn && sn.slice(-joined.length) === joined) || (inv && inv.slice(-joined.length) === joined);
+      hits.push({ i: i, rank: (endHit ? 0 : 2) + (r.inScope !== false ? 0 : 1) });
+    }
+    hits.sort(function (a, b) { return a.rank - b.rank || a.i - b.i; });
+    sr.records = hits.slice(0, 30).map(function (h) { return recs[h.i]; });
+    sr.count = hits.length;
+    if (!sr.count) {
+      // tidak ada di salinan lokal: bila salinan sudah agak lama, pastikan ke server (mungkin baru ditambahkan)
+      if (Date.now() - ix.at > IX_FRESH_MS) { renderSearch(); return runSearch(q); }
+      renderSearch(); searchMeta('Aset tidak ditemukan', 'none'); return;
+    }
+    renderSearch();
+    searchMeta(sr.count > sr.records.length
+      ? '<b>' + sr.count + '</b> hasil — menampilkan ' + sr.records.length + ' pertama. Ketik lebih spesifik untuk mempersempit.'
+      : '<b>' + sr.count + '</b> hasil');
+  }
   const normQ = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
   function searchMeta(html, cls) { const m = $('cekSearchMeta'); m.className = 'cs-meta' + (cls ? ' ' + cls : ''); m.innerHTML = html; m.hidden = !html; }
@@ -2227,7 +2280,9 @@ const Cek = (function () {
     $('cekSearch').classList.toggle('on', on);
     if (!on) { sr.seq++; sr.records = []; renderSearch(); searchMeta(''); return; }
     if (normQ(v).length < SEARCH_MIN) { sr.seq++; sr.records = []; renderSearch(); searchMeta('Ketik minimal ' + SEARCH_MIN + ' karakter.'); return; }
-    sr.timer = setTimeout(function () { runSearch(v); }, 280);
+    if (ixReady()) { localSearch(v); return; }
+    ixLoad();
+    sr.timer = setTimeout(function () { if (ixReady()) localSearch(v); else runSearch(v); }, 280);
   }
   function clearSearch() {
     clearTimeout(sr.timer); sr.seq++; sr.records = [];
@@ -2485,7 +2540,8 @@ const Cek = (function () {
     $('cekEditCancel').addEventListener('click', function () { if (!editBusy) closeEdit(); });
     $('cekEditOverlay').addEventListener('click', function (e) { if (e.target === $('cekEditOverlay') && !editBusy) closeEdit(); });
     $('cekSearchInput').addEventListener('input', onSearchInput);
-    $('cekSearchInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(sr.timer); if (normQ(this.value).length >= SEARCH_MIN) runSearch(this.value); this.blur(); } });
+    $('cekSearchInput').addEventListener('focus', function () { ixLoad(); });
+    $('cekSearchInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(sr.timer); if (normQ(this.value).length >= SEARCH_MIN) { if (ixReady()) localSearch(this.value); else runSearch(this.value); } this.blur(); } });
     $('cekSearchClear').addEventListener('click', function () { clearSearch(); $('cekSearchInput').focus(); });
     $('cekSearchList').addEventListener('click', function (e) {
       const b = e.target.closest ? e.target.closest('[data-sact]') : null;
@@ -2514,12 +2570,12 @@ const Cek = (function () {
       loaded = false; loadSeq++; busy = false;
       st = { sheet: '', total: 0, dicek: 0, belumTotal: 0, belum: [], recent: [], tab: st.tab, overall: { total: 0, dicek: 0 }, options: emptyOptions() };
       $('cekFilterOverlay').hidden = true;
-      clearSearch(); $('cekMatchOverlay').hidden = true;
+      clearSearch(); ixDrop(); $('cekMatchOverlay').hidden = true;
       $('cekResult').hidden = true; $('cekConfirm').hidden = true; $('cekEditOverlay').hidden = true; editRec = null; resultCtx = null; $('cekInput').value = '';
       try { CamScan.close(); } catch (e) {}
       render();
     },
-    onSheetChange: function () { loaded = false; clearSearch(); $('cekResult').hidden = true; if (mode === 'cek') onEnter(); else $('cekSheetLbl').textContent = Sheets.label(); },
+    onSheetChange: function () { loaded = false; ixDrop(); clearSearch(); $('cekResult').hidden = true; if (mode === 'cek') onEnter(); else $('cekSheetLbl').textContent = Sheets.label(); },
     mode: function () { return mode; },
     setMode: setMode
   };
