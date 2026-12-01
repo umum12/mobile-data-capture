@@ -12,6 +12,7 @@ const DB = [R('A1', 'Laptop Dell', 'GMGNSM2', 'INV-0123', 'Baik'), R('A2', 'Lapt
     const req = JSON.parse(r.request().postData() || '{}'); calls.push(req);
     let data;
     if (req.fn === 'getStokData') data = { sheet: 'utama', total: 3, dicek: 1, belumTotal: 2, belum: DB.filter(x => !x.dicek), recent: DB.filter(x => x.dicek), overall: { total: 3, dicek: 1 }, options: { kategori: [], lantai: [], divisi: [], kondisi: [] } };
+    else if (req.fn === 'stokIndex') data = { status: 'ok', count: DB.length, records: DB.map(h => Object.assign({}, h, { inScope: true })) };
     else if (req.fn === 'stokSearch') {
       const q = String(req.args[0]).toLowerCase().replace(/[^a-z0-9]/g, '');
       const hits = DB.filter(x => (x.namaAset + x.serial + x.inventaris).toLowerCase().replace(/[^a-z0-9]/g, '').includes(q));
@@ -33,6 +34,10 @@ const DB = [R('A1', 'Laptop Dell', 'GMGNSM2', 'INV-0123', 'Baik'), R('A2', 'Lapt
   ok((await page.textContent('#cekSearchMeta')).includes('minimal 3') && !calls.some(c => c.fn === 'stokSearch'), 'kurang dari 3 karakter: tidak memanggil server');
   await q('123'); await page.waitForTimeout(900);
   ok((await page.textContent('#cekSearchMeta')).includes('3') && (await page.locator('#cekSearchList .cek-item').count()) === 3, 'indikator jumlah + 3 hasil');
+  ok(calls.some(c => c.fn === 'stokIndex'), 'indeks dimuat sekali');
+  const n0 = calls.filter(c => c.fn === 'stokSearch').length; await q('SN998'); await page.waitForTimeout(60);
+  ok((await page.locator('#cekSearchList .cek-item').count()) === 1 && calls.filter(c => c.fn === 'stokSearch').length === n0, 'pencarian lokal instan (<60 ms), tanpa panggilan server');
+  await q('123'); await page.waitForTimeout(100);
   const t0 = await page.textContent('#cekSearchList .cek-item'); ok(/SN GMGNSM2/.test(t0) && /INV INV-0123/.test(t0) && /Lt 5/.test(t0) && /Baik/.test(t0), 'baris memuat nama, SN, INV, lokasi, kondisi');
   ok(!(await page.isVisible('.cek-tabs')), 'tab daftar disembunyikan saat mencari');
   ok(!calls.some(c => c.fn === 'stokMark'), 'hasil muncul TANPA menandai otomatis');

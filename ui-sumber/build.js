@@ -116,7 +116,6 @@ fs.writeFileSync(path.join(OUT, 'config.js'),
 
 fs.readdirSync(path.join(SRC, 'favicon')).forEach(f => fs.copyFileSync(path.join(SRC, 'favicon', f), path.join(OUT, f)));
 
-fs.copyFileSync(path.join(SRC, 'sw.js'), path.join(OUT, 'sw.js'));
 fs.writeFileSync(path.join(OUT, 'manifest.webmanifest'), JSON.stringify({
   id: './index.html', name: 'MOBILE DATA CAPTURE', short_name: 'DATA CAPTURE', lang: 'id', start_url: 'index.html', scope: './',
   display: 'standalone', background_color: '#F1F4F2', theme_color: '#0F6E51',
