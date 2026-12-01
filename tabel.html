@@ -589,6 +589,7 @@ const Feedback = (function () {
     if (!enabled()) return;
     unlock();
     if (kind === 'tick')      { tone(1800, 0, 0.06, 'square', 0.12); vib(25); }
+    else if (kind === 'ask')  { tone(1000, 0, 0.07, 'sine', 0.22); tone(1250, 0.09, 0.09, 'sine', 0.22); vib([45, 40, 45]); }
     else if (kind === 'ok')   { tone(880, 0, 0.09, 'sine', 0.3); tone(1320, 0.1, 0.16, 'sine', 0.3); vib(70); }
     else if (kind === 'warn') { tone(520, 0, 0.12, 'square', 0.16); tone(520, 0.2, 0.12, 'square', 0.16); vib([90, 70, 90]); }
     else if (kind === 'err')  { tone(190, 0, 0.38, 'sawtooth', 0.2); vib(380); }
@@ -618,7 +619,7 @@ const Feedback = (function () {
   document.addEventListener('pointerdown', unlock, { once: true, capture: true });
   return {
     enabled: enabled, unlock: unlock, bindButton: bindButton,
-    tick: function () { play('tick'); }, ok: function () { play('ok'); },
+    tick: function () { play('tick'); }, ask: function () { play('ask'); }, ok: function () { play('ok'); },
     warn: function () { play('warn'); }, err: function () { play('err'); }
   };
 })();
@@ -1185,6 +1186,17 @@ const Auth = (function () {
   .hist-footer .btn-clear[hidden]{display:none;}
   .chk-cell input{width:22px;height:22px;margin:0;accent-color:var(--accent-text);cursor:pointer;}
   .hist-table tbody tr.pressing td{background:var(--row-press);}
+  .hist-table tbody tr{touch-action:manipulation;}
+  .cs-rows{margin:12px 0 0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-2);}
+  .cs-row{display:flex;gap:12px;justify-content:space-between;padding:9px 12px;font-size:14px;}
+  .cs-row + .cs-row{border-top:1px solid var(--border);}
+  .cs-row span:first-child{color:var(--muted);flex:none;}
+  .cs-row span:last-child{text-align:right;font-weight:600;word-break:break-word;}
+  .cs-row.mono span:last-child{font-family:var(--mono);}
+  .hist-table tbody tr.cek-flash td{animation:cekflash 1.6s ease-out;}
+  @keyframes cekflash{0%,35%{background:var(--accent-bg);}100%{background:transparent;}}
+  @media (prefers-reduced-motion:reduce){.hist-table tbody tr.cek-flash td{animation:none;background:var(--accent-bg);}}
+  .cs-last{margin-top:10px;font-size:13px;color:var(--muted);}
   .hist-table tbody tr.selected td{background:var(--row-sel);}
   .hist-table tbody tr.selected td:first-child{box-shadow:inset 4px 0 0 var(--accent), 1px 0 0 var(--border);}
   .hist-table tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
@@ -1469,6 +1481,20 @@ const Auth = (function () {
       <button type="button" id="btnFltReset" class="btn-secondary">Reset</button>
       <button type="button" id="btnFltCancel" class="btn-secondary">Batal</button>
       <button type="button" id="btnFltApply" class="btn-primary">Terapkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cek Stok (ketuk dua kali pada baris) -->
+<div id="cekOverlay" class="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cekTitle">
+    <h2 id="cekTitle">Cek stok aset ini?</h2>
+    <p>Pastikan aset sudah cocok dan ditemukan secara fisik.</p>
+    <div class="cs-rows" id="cekInfo"></div>
+    <div class="cs-last" id="cekLast" hidden></div>
+    <div class="modal-actions">
+      <button type="button" id="btnCekNo" class="btn-secondary">Batal</button>
+      <button type="button" id="btnCekYes" class="btn-primary">Konfirmasi</button>
     </div>
   </div>
 </div>
@@ -2924,6 +2950,7 @@ const Tindakan = (function () {
 
     bindColumnSheet();
     bindRowActions();
+    bindCekDoubleTap();
     bindMarks();
     bindEditDelete();
     bindBulk();
@@ -3584,6 +3611,102 @@ const Tindakan = (function () {
         openActions(tr.getAttribute('data-id'));
       }
     });
+  }
+
+  /* ---------- Cek Stok lewat ketuk dua kali ---------- */
+  // Memakai fungsi server yang sama dengan menu Cek Stok (stokMark): petugas + waktu dicatat di sana, bukan di sini.
+  const DTAP_MS = 380, TAP_MAX_MS = 300, DTAP_DIST = 30;
+  let cekGuardUntil = 0, cekPending = null, cekBusy = false, tapDown = null, lastTap = null;
+
+  function openCekConfirm(id) {
+    if (cekBusy || bulkMode) return;
+    if (!id) { showToast('Data ini tidak punya ID, jadi tidak bisa dicek.'); return; }
+    const r = findRow(id);
+    if (!r) return;
+    cekPending = id;
+    const lines = [['Nama', r.namaAset || r.kategori || '(tanpa nama)'], ['SN', r.serial || '-', 1], ['INV', r.inventaris || '-', 1]];
+    const loc = [r.lantai ? 'Lt ' + r.lantai : '', r.divisi].filter(Boolean).join(' · ');
+    if (loc) lines.push(['Lokasi', loc]);
+    document.getElementById('cekInfo').innerHTML = lines.map(l =>
+      '<div class="cs-row' + (l[2] ? ' mono' : '') + '"><span>' + l[0] + '</span><span>' + escapeHtml(l[1]) + '</span></div>').join('');
+    const last = document.getElementById('cekLast');
+    last.hidden = !r.cek;
+    last.textContent = r.cek ? 'Terakhir dicek: ' + r.cek : '';
+    const y = document.getElementById('btnCekYes'); y.disabled = false; y.textContent = 'Konfirmasi';
+    document.getElementById('btnCekNo').disabled = false;
+    try { const s = window.getSelection && window.getSelection(); if (s) s.removeAllRanges(); } catch (e) { /* abaikan */ }
+    cekGuardUntil = Date.now() + 450;   // klik susulan dari ketukan kedua jangan ikut menekan popup
+    document.getElementById('cekOverlay').hidden = false;
+    Feedback.ask();
+  }
+  function closeCek() { cekPending = null; document.getElementById('cekOverlay').hidden = true; }
+
+  function flashRow(id) {
+    const el = document.querySelector('#histBody tr[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+    if (!el) return;
+    el.classList.add('cek-flash');
+    setTimeout(() => el.classList.remove('cek-flash'), 1700);
+  }
+
+  function applyCekRecord(r, rec) {
+    const c = rec && rec.riwayat && rec.riwayat[0];
+    if (c) r.cek = c.oleh ? c.waktu + ' · ' + c.oleh : c.waktu;
+  }
+
+  function confirmCek() {
+    const id = cekPending;
+    if (!id || cekBusy) return;
+    const r = findRow(id);
+    if (!r) { closeCek(); return; }
+    cekBusy = true;
+    const y = document.getElementById('btnCekYes'); y.disabled = true; y.textContent = 'Menyimpan…';
+    document.getElementById('btnCekNo').disabled = true;
+    const fin = () => { cekBusy = false; closeCek(); };
+    Auth.call('stokMark', [id, Sheets.get(), {}], (res) => {
+      fin();
+      if (res && res.status === 'ok') {
+        applyCekRecord(r, res.record);
+        Feedback.ok(); showToast('✓ Berhasil dicek: ' + (r.namaAset || 'aset'));
+        render(); flashRow(id);
+      } else if (res && res.status === 'already') {
+        applyCekRecord(r, res.record);
+        Feedback.warn(); showToast('Sudah dicek hari ini. Tidak dicatat dua kali.');
+        render();
+      } else {
+        Feedback.err(); showToast((res && res.message) || 'Gagal menyimpan pemeriksaan. Coba lagi.');
+      }
+    }, (e) => { fin(); Feedback.err(); showToast((e && e.message) || 'Gagal menyimpan pemeriksaan. Periksa jaringan lalu coba lagi.'); },
+    () => { fin(); });
+  }
+
+  // Dua ketukan cepat pada baris yang sama. Tekan tahan, geser (menggulir), centang, tombol, dan foto tidak dihitung.
+  function bindCekDoubleTap() {
+    const body = document.getElementById('histBody');
+    body.addEventListener('pointerdown', (e) => {
+      tapDown = null;
+      if (bulkMode || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const tr = rowFromTarget(e.target);
+      if (!tr || (e.target.closest && e.target.closest('a,button,input,label,img'))) return;
+      tapDown = { tr: tr, t: Date.now(), x: e.clientX, y: e.clientY };
+    });
+    body.addEventListener('pointerup', (e) => {
+      const d = tapDown; tapDown = null;
+      if (!d || bulkMode || suppressClick || cekBusy) return;
+      const now = Date.now();
+      if (now - d.t > TAP_MAX_MS || Math.abs(e.clientX - d.x) > MOVE_TOLERANCE || Math.abs(e.clientY - d.y) > MOVE_TOLERANCE) { lastTap = null; return; }
+      if (!document.getElementById('actOverlay').hidden) return;
+      const id = d.tr.getAttribute('data-id');
+      if (lastTap && lastTap.id === id && now - lastTap.t < DTAP_MS && Math.abs(e.clientX - lastTap.x) < DTAP_DIST && Math.abs(e.clientY - lastTap.y) < DTAP_DIST) {
+        lastTap = null;
+        openCekConfirm(id);
+      } else {
+        lastTap = { id: id, t: now, x: e.clientX, y: e.clientY };
+      }
+    });
+    body.addEventListener('pointercancel', () => { tapDown = null; lastTap = null; });
+    document.getElementById('btnCekNo').addEventListener('click', () => { if (!cekBusy && Date.now() > cekGuardUntil) closeCek(); });
+    document.getElementById('btnCekYes').addEventListener('click', () => { if (Date.now() > cekGuardUntil) confirmCek(); });
+    document.getElementById('cekOverlay').addEventListener('click', (e) => { if (e.target === document.getElementById('cekOverlay') && !cekBusy && Date.now() > cekGuardUntil) closeCek(); });
   }
 
   function openActions(id) {

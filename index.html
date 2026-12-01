@@ -589,6 +589,7 @@ const Feedback = (function () {
     if (!enabled()) return;
     unlock();
     if (kind === 'tick')      { tone(1800, 0, 0.06, 'square', 0.12); vib(25); }
+    else if (kind === 'ask')  { tone(1000, 0, 0.07, 'sine', 0.22); tone(1250, 0.09, 0.09, 'sine', 0.22); vib([45, 40, 45]); }
     else if (kind === 'ok')   { tone(880, 0, 0.09, 'sine', 0.3); tone(1320, 0.1, 0.16, 'sine', 0.3); vib(70); }
     else if (kind === 'warn') { tone(520, 0, 0.12, 'square', 0.16); tone(520, 0.2, 0.12, 'square', 0.16); vib([90, 70, 90]); }
     else if (kind === 'err')  { tone(190, 0, 0.38, 'sawtooth', 0.2); vib(380); }
@@ -618,7 +619,7 @@ const Feedback = (function () {
   document.addEventListener('pointerdown', unlock, { once: true, capture: true });
   return {
     enabled: enabled, unlock: unlock, bindButton: bindButton,
-    tick: function () { play('tick'); }, ok: function () { play('ok'); },
+    tick: function () { play('tick'); }, ask: function () { play('ask'); }, ok: function () { play('ok'); },
     warn: function () { play('warn'); }, err: function () { play('err'); }
   };
 })();
