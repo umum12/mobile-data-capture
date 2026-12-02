@@ -652,7 +652,7 @@ const BackGuard = (function () {
   let order = [], pushed = 0, ignore = 0;
   function visible(el) { return !el.hidden; }
   function closeBtn(el) {
-    const x = el.querySelector('.cam-x');
+    const x = el.querySelector('.cam-x') || el.querySelector('[data-back]');
     if (x) return x;
     const bs = el.querySelectorAll('button');
     for (let i = 0; i < bs.length; i++) {
