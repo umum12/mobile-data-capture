@@ -1680,6 +1680,27 @@ const CamScan = (function () {
   .ci-act.chk{background:var(--accent-bg);color:var(--accent-text);}
   .ci-act.chk[disabled]{opacity:.5;}
   .match-card{margin:6px 0 12px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);text-align:left;}
+  .modal.pop{position:relative;}
+  .modal.pop h2{padding-right:36px;}
+  .pop-x{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .pop-x:active{background:var(--accent-bg);}
+  .pop-x:disabled{opacity:.3;pointer-events:none;}
+  .btn-prog{position:relative;overflow:hidden;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:14px;font-weight:600;}
+  .btn-prog.bp-accent{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn-prog.bp-red{background:#D32F2F;border-color:#D32F2F;color:#fff;}
+  .btn-prog .bp-in{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;}
+  .btn-prog .bp-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.28);}
+  .btn-prog .bp-spin{display:none;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;animation:bpspin .7s linear infinite;}
+  .btn-prog.busy .bp-spin{display:inline-block;}
+  .btn-prog.busy .bp-fill{animation:bpfill 2.2s cubic-bezier(.2,.7,.2,1) forwards;}
+  .btn-prog.done .bp-fill{animation:none;width:100%;transition:width .18s ease-out;}
+  .btn-prog:disabled:not(.busy){opacity:.4;}
+  .btn-prog.busy:disabled{opacity:1;cursor:progress;}
+  @keyframes bpfill{to{width:92%;}}
+  @keyframes bpspin{to{transform:rotate(360deg);}}
+  #cekSearchList .cek-item.pulse{animation:cardpulse 1.2s ease-in-out 3;}
+  @keyframes cardpulse{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(15,110,81,.65);}50%{transform:scale(1.02);box-shadow:0 0 18px 5px rgba(15,110,81,.35);background:var(--accent-bg);}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(15,110,81,0);}}
+  @media (prefers-reduced-motion:reduce){.btn-prog.busy .bp-fill{animation:none;width:60%;}#cekSearchList .cek-item.pulse{animation:none;background:var(--accent-bg);}}
   .re-actions{flex-direction:column;align-items:stretch;}
   .re-actions button{width:100%;}
   .match-card .ml{margin-top:8px;font-size:13px;color:var(--muted);}
@@ -1817,26 +1838,26 @@ const CamScan = (function () {
 </div>
 
 <div id="cekMatchOverlay" class="overlay" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cekMatchTitle">
+  <div class="modal pop" role="dialog" aria-modal="true" aria-labelledby="cekMatchTitle">
+    <button type="button" id="cekMatchNo" class="pop-x" aria-label="Tutup" data-back><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg><span class="ms" aria-hidden="true">close</span></span></button>
     <h2 id="cekMatchTitle">Konfirmasi pemeriksaan</h2>
     <div class="match-card" id="cekMatchCard"></div>
     <p class="match-q">Apakah Anda yakin sudah melakukan pemeriksaan fisik terhadap data ini?</p>
-    <div class="modal-actions">
-      <button type="button" id="cekMatchNo" class="btn-secondary">Batal</button>
-      <button type="button" id="cekMatchYes" class="btn-danger" style="background:var(--accent);border-color:var(--accent)">Konfirmasi Pemeriksaan</button>
+    <div class="modal-actions re-actions">
+      <button type="button" id="cekMatchYes" class="btn-danger btn-prog bp-accent"><span class="bp-fill" aria-hidden="true"></span><span class="bp-in"><span class="bp-spin" aria-hidden="true"></span><span class="bp-l">Konfirmasi Pemeriksaan</span></span></button>
     </div>
   </div>
 </div>
 
 <div id="cekRecheckOverlay" class="overlay" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cekReTitle">
+  <div class="modal pop" role="dialog" aria-modal="true" aria-labelledby="cekReTitle">
+    <button type="button" id="cekReClose" class="pop-x" aria-label="Tutup" data-back><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg><span class="ms" aria-hidden="true">close</span></span></button>
     <h2 id="cekReTitle">Data sudah pernah diperiksa</h2>
     <div class="match-card" id="cekReCard"></div>
     <p class="match-q">Data ini sudah tercatat telah dilakukan pemeriksaan fisik. Apakah Anda ingin melakukan pengecekan ulang atau membatalkan status pemeriksaan?</p>
     <div class="modal-actions re-actions">
-      <button type="button" id="cekReYes" class="btn-danger" style="background:var(--accent);border-color:var(--accent)">Cek Ulang</button>
-      <button type="button" id="cekReUndo" class="btn-danger">Batalkan Pengecekan</button>
-      <button type="button" id="cekReClose" class="btn-secondary" data-back>Tutup</button>
+      <button type="button" id="cekReYes" class="btn-danger btn-prog bp-accent"><span class="bp-fill" aria-hidden="true"></span><span class="bp-in"><span class="bp-spin" aria-hidden="true"></span><span class="bp-l">Cek Ulang</span></span></button>
+      <button type="button" id="cekReUndo" class="btn-danger btn-prog bp-red"><span class="bp-fill" aria-hidden="true"></span><span class="bp-in"><span class="bp-spin" aria-hidden="true"></span><span class="bp-l">Batalkan Pengecekan</span></span></button>
     </div>
   </div>
 </div>
@@ -2265,9 +2286,9 @@ const Cek = (function () {
 
   function searchMeta(html, cls) { const m = $('cekSearchMeta'); m.className = 'cs-meta' + (cls ? ' ' + cls : ''); m.innerHTML = html; m.hidden = !html; }
 
-  function searchRowHtml(r, justId) {
+  function searchRowHtml(r, justId, pulseId) {
     const l = recLines(r), sudah = !!r.dicek;
-    return '<li class="cek-item' + (justId === r.id ? ' just' : '') + '" data-id="' + esc(r.id) + '"><div class="ci-main"><b>' + esc(r.namaAset || r.kategori || '(tanpa nama)') + '</b>' +
+    return '<li class="cek-item' + (justId === r.id ? ' just' : '') + (pulseId === r.id ? ' pulse' : '') + '" data-id="' + esc(r.id) + '"><div class="ci-main"><b>' + esc(r.namaAset || r.kategori || '(tanpa nama)') + '</b>' +
       '<span class="mono">' + esc('SN ' + (r.serial || '-') + ' · INV ' + (r.inventaris || '-')) + '</span>' +
       (l.loc ? '<span>' + esc(l.loc) + '</span>' : '') +
       (r.kondisi ? '<span>' + badge(r.kondisi) + '</span>' : '') +
@@ -2275,10 +2296,10 @@ const Cek = (function () {
       (r.inScope === false ? '<span class="out-l">Di luar cakupan</span>' : '') +
       '</div><button type="button" class="ci-act chk" data-sact="mark" aria-label="' + (sudah ? 'Cek ulang aset ini' : 'Tandai sudah dicek') + '">' + MI.svg(sudah ? 'undo' : 'check_outline') + '</button></li>';
   }
-  function renderSearch(justId) {
+  function renderSearch(justId, pulseId) {
     const ul = $('cekSearchList');
     ul.hidden = !sr.records.length;
-    ul.innerHTML = sr.records.map(function (r) { return searchRowHtml(r, justId); }).join('');
+    ul.innerHTML = sr.records.map(function (r) { return searchRowHtml(r, justId, pulseId); }).join('');
   }
 
   function runSearch(q) {
@@ -2321,6 +2342,19 @@ const Cek = (function () {
     renderSearch(); searchMeta('');
   }
 
+  // Tombol proses: isi progres + spinner selama menunggu server (popBusy), lalu penuh sebelum popup menutup (popDone)
+  function popLabel(id, t) { const l = $(id).querySelector('.bp-l'); if (l) l.textContent = t; }
+  function popBusy(id, text, others) {
+    const b = $(id); b.classList.remove('done'); b.classList.add('busy'); b.disabled = true; popLabel(id, text);
+    (others || []).forEach(function (k) { $(k).disabled = true; });
+  }
+  function popReset(ids, labels) {
+    ids.forEach(function (k, i) { const b = $(k); b.classList.remove('busy', 'done'); b.disabled = false; popLabel(k, labels[i]); });
+    ['cekMatchNo', 'cekReClose'].forEach(function (k) { $(k).disabled = false; });
+  }
+  function popDone(id) {
+    return function (res) { $(id).classList.add('done'); return new Promise(function (ok) { setTimeout(function () { ok(res); }, 220); }); };
+  }
   // Status diperiksa PER DATA saat diketuk (salinan lokal yang paling baru, lalu hasil pencarian) - bukan dari filter/pencarian
   function liveRec(id) {
     if (ix.records) { for (let i = 0; i < ix.records.length; i++) if (ix.records[i].id === id) return ix.records[i]; }
@@ -2338,14 +2372,13 @@ const Cek = (function () {
     sr.pending = r;
     if (r.dicek) {
       $('cekReCard').innerHTML = matchCardHtml(r, true);
-      ['cekReYes', 'cekReUndo', 'cekReClose'].forEach(function (k) { $(k).disabled = false; });
-      $('cekReYes').textContent = 'Cek Ulang'; $('cekReUndo').textContent = 'Batalkan Pengecekan';
+      popReset(['cekReYes', 'cekReUndo'], ['Cek Ulang', 'Batalkan Pengecekan']);
       $('cekRecheckOverlay').hidden = false;
       Feedback.warn();
       return;
     }
     $('cekMatchCard').innerHTML = matchCardHtml(r, false);
-    const y = $('cekMatchYes'); y.disabled = false; y.textContent = 'Konfirmasi Pemeriksaan';
+    popReset(['cekMatchYes'], ['Konfirmasi Pemeriksaan']);
     $('cekMatchOverlay').hidden = false;
   }
   function closeMatch() { sr.pending = null; $('cekMatchOverlay').hidden = true; $('cekRecheckOverlay').hidden = true; }
@@ -2354,8 +2387,8 @@ const Cek = (function () {
     const r = sr.pending;
     if (!r || sr.busy) return;
     sr.busy = true;
-    const y = $('cekMatchYes'); y.disabled = true; y.textContent = 'Menyimpan…';
-    call('stokMark', [r.id, Sheets.get(), flt]).then(function (res) {
+    popBusy('cekMatchYes', 'Menyimpan…', ['cekMatchNo']);
+    call('stokMark', [r.id, Sheets.get(), flt]).then(popDone('cekMatchYes')).then(function (res) {
       sr.busy = false; closeMatch();
       if (!res || res.authRequired) return;
       const inScope = res.inScope !== false, first = res.firstCheck !== false;
@@ -2365,7 +2398,7 @@ const Cek = (function () {
         else { Feedback.warn(); toast('Dicatat, tetapi di luar cakupan: ' + (rec.namaAset || 'aset')); }
         applyChecked(res.record, first, inScope);
         sr.records = sr.records.map(function (x) { return x.id === rec.id ? rec : x; });
-        renderSearch(inScope ? rec.id : null);
+        renderSearch(inScope ? rec.id : null, rec.id);
       } else if (res.status === 'already') {
         Feedback.warn(); toast('Sudah dicek hari ini. Tidak dicatat dua kali.');
         const rec = Object.assign({}, res.record, { inScope: inScope });
@@ -2377,7 +2410,7 @@ const Cek = (function () {
 
   function syncSearchRec(rec, justId) {
     sr.records = sr.records.map(function (x) { return x.id === rec.id ? rec : x; });
-    renderSearch(justId || null);
+    renderSearch(justId || null, rec.id);
   }
 
   // Cek ulang: waktu + petugas pemeriksaan diperbarui (stokRecheck)
@@ -2385,9 +2418,8 @@ const Cek = (function () {
     const r = sr.pending;
     if (!r || sr.busy) return;
     sr.busy = true;
-    ['cekReYes', 'cekReUndo', 'cekReClose'].forEach(function (k) { $(k).disabled = true; });
-    $('cekReYes').textContent = 'Menyimpan…';
-    call('stokRecheck', [r.id, Sheets.get(), flt]).then(function (res) {
+    popBusy('cekReYes', 'Memproses Cek Ulang…', ['cekReUndo', 'cekReClose']);
+    call('stokRecheck', [r.id, Sheets.get(), flt]).then(popDone('cekReYes')).then(function (res) {
       sr.busy = false; closeMatch();
       if (!res || res.authRequired) return;
       if (res.status === 'ok') {
@@ -2405,9 +2437,8 @@ const Cek = (function () {
     const r = sr.pending;
     if (!r || sr.busy) return;
     sr.busy = true;
-    ['cekReYes', 'cekReUndo', 'cekReClose'].forEach(function (k) { $(k).disabled = true; });
-    $('cekReUndo').textContent = 'Membatalkan…';
-    call('stokUnmark', [r.id, Sheets.get(), flt]).then(function (res) {
+    popBusy('cekReUndo', 'Memproses Pembatalan…', ['cekReYes', 'cekReClose']);
+    call('stokUnmark', [r.id, Sheets.get(), flt]).then(popDone('cekReUndo')).then(function (res) {
       sr.busy = false; closeMatch();
       if (!res || res.authRequired) return;
       if (res.status === 'ok') {
