@@ -3405,7 +3405,8 @@ try { if (localStorage.getItem('mac_mode_v1') === 'dash') Cek.setMode('dash', tr
     }, function (e) { fail(e && e.message ? e.message : 'Koneksi bermasalah. Periksa jaringan lalu coba lagi.'); });
   }
   function refreshSheetLabels() {
-    if (mode === 'cek' || mode === 'cari') $('cekSheetLbl').textContent = Sheets.label();
+    const md = (typeof Cek !== 'undefined') ? Cek.mode() : 'input';
+    if (md === 'cek' || md === 'cari') $('cekSheetLbl').textContent = Sheets.label();
     const ds = document.getElementById('dsSheet'); if (ds) ds.textContent = Sheets.label();
   }
 
