@@ -4666,8 +4666,91 @@ body.history-page .toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .menu-item,.srt-btn,.col-opt{border-radius:14px}
 .bulk-row .bulk-main,.bulk-row .bulk-cancel{border-radius:var(--radius-sm)}
 
+/* ---------- 15. Gaya tegas (header hijau penuh, kartu berelevasi, isian besar, nav aktif solid) ---------- */
+:root{
+  --hdr-a:#0B5A43; --hdr-b:#12805F;
+  --sh-card:0 1px 2px rgba(15,26,20,.06),0 8px 24px -12px rgba(15,26,20,.20);
+}
+:root[data-theme="dark"]{--hdr-a:#0D3A2D;--hdr-b:#12503D;--sh-card:0 1px 2px rgba(0,0,0,.5),0 10px 26px -12px rgba(0,0,0,.7)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hdr-a:#0D3A2D;--hdr-b:#12503D;--sh-card:0 1px 2px rgba(0,0,0,.5),0 10px 26px -12px rgba(0,0,0,.7)}}
+
+/* Header */
+.app-header{
+  background:linear-gradient(135deg,var(--hdr-a),var(--hdr-b));color:#fff;border:0;
+  box-shadow:0 8px 20px -12px rgba(11,90,67,.8);border-radius:0 0 22px 22px;position:relative;z-index:6;
+  padding:calc(12px + env(safe-area-inset-top)) 16px 16px;
+}
+.app-header h1{color:#fff}
+.app-header .hdr-logo{color:#fff;background:rgba(255,255,255,.14);border-radius:12px;padding:0}
+.app-header .hicon{color:#fff;background:rgba(255,255,255,.14);border:0}
+.app-header .hicon:active{background:rgba(255,255,255,.28);color:#fff}
+.app-header .hdr-actions{gap:8px;margin-right:0}
+:root .app-header .stats{color:rgba(255,255,255,.82)}
+:root .app-header .stats b{color:#fff}
+:root .app-header .stats .sep{color:rgba(255,255,255,.35)}
+:root .app-header .hdr-user,.app-header #statusPetugas{color:#fff}
+.app-header .sheet-sel{background:#fff;border:0;box-shadow:0 2px 8px -2px rgba(0,0,0,.25);color:#14201B}
+.app-header .sheet-sel select{color:#14201B}
+.app-header .sheet-pick.alt .sheet-sel{background:#FFF6E0}
+.app-header #btnRenameSheet{background:rgba(255,255,255,.14);border:0;color:#fff}
+.app-header .icon-btn,.app-header .hh-menu{background:rgba(255,255,255,.14);border:0;color:#fff}
+.app-header .hist-toolbar input{background:#fff;border:0;color:#14201B;box-shadow:0 2px 8px -2px rgba(0,0,0,.25)}
+.app-header .td-btn{background:rgba(255,255,255,.14);border:0;color:#fff}
+.app-header .td-btn.on{background:var(--amber);color:#fff}
+.app-header .sheet-chip{background:#fff;border:0;color:#14201B}
+.app-header .sheet-chip.alt{background:var(--amber);color:#fff}
+.app-header .flt-bar{background:rgba(255,255,255,.16);color:#fff}
+.app-header .flt-bar button{background:#fff;border-color:#fff;color:#0B5A43}
+.hist-header{border-radius:0 0 18px 18px}
+
+/* Kartu */
+.group{margin:14px 14px 0;border:0;border-radius:22px;box-shadow:var(--sh-card)}
+.group-header{padding:16px 18px}
+.group-body{padding:2px 18px 20px}
+.group-title::before{content:"";display:inline-block;width:4px;height:16px;border-radius:2px;background:var(--accent);margin-right:10px;vertical-align:-3px}
+.subgroup-label{display:inline-block;padding:5px 12px;border-radius:999px;background:var(--accent-bg);color:var(--accent-text);border-top:0;margin:20px 0 12px}
+.subgroup-label:first-child{margin-top:4px;padding-top:5px}
+.pill{background:var(--accent-bg);color:var(--accent-text);border:0;padding:4px 11px}
+
+/* Isian */
+.field{margin-bottom:18px}
+.field-md input,.field-md select,.field-md textarea{min-height:52px}
+.field-lg input,.field-lg textarea{min-height:56px}
+.field input,.field textarea,.field select{border:1.5px solid var(--border);border-radius:16px;background-color:var(--surface-2)}
+.field input:focus,.field textarea:focus,.field select:focus{background-color:var(--surface);border-color:var(--accent);box-shadow:var(--ring);outline:0}
+.accent-serial input{background:var(--serial-bg);border-color:var(--serial)}
+.accent-inventaris input{background:var(--inventaris-bg);border-color:var(--inventaris)}
+
+/* Chip dan tombol sekunder */
+.chip,.chip-manual{min-height:48px;border-radius:999px;border-width:1.5px}
+.chip.active{box-shadow:0 6px 14px -6px rgba(15,110,81,.7)}
+.check-btn,.foto-btn,.cek-camera,.cek-cam{border-radius:16px;min-height:52px}
+.btn-primary,.btn-secondary,.btn-danger{min-height:50px;border-radius:16px}
+.btn-primary{box-shadow:0 8px 18px -10px rgba(15,110,81,.8)}
+
+/* Tombol Simpan */
+.save-btn{min-height:58px;border-radius:18px;background:linear-gradient(135deg,#0F7A5A,#0B5A43);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 26px -12px rgba(11,90,67,.9)}
+.save-btn[data-state=saving],.save-btn[data-state=saving]:disabled{background:linear-gradient(135deg,#0F7A5A,#0B5A43)}
+.save-btn[data-state=done]{background:linear-gradient(135deg,#0B5A43,#08422F)}
+.save-btn:disabled:not([data-state=saving]){background:var(--save-disabled);box-shadow:none}
+
+/* Navigasi bawah */
+.mode-tabs{border-top:0;box-shadow:0 -8px 24px -14px rgba(15,26,20,.35)}
+.mode-tabs>button,.mode-tabs>a{line-height:1.2}
+.mode-tabs .nav-l{line-height:1.2}
+.mode-tabs .mi-w{width:56px;height:32px}
+.mode-tabs button[aria-selected=true] .mi-w{background:var(--accent);box-shadow:0 6px 14px -6px rgba(15,110,81,.8)}
+.mode-tabs button[aria-selected=true]{color:var(--accent-text)}
+.mode-tabs button[aria-selected=true] .ms{color:#fff}
+.mode-tabs button[aria-selected=true] .mi-w>svg{color:#fff}
+
+/* Dialog */
+.modal,.edit-sheet,.sheet{border-radius:26px}
+.edit-sheet,.sheet{border-radius:26px 26px 0 0}
+.toast{border-radius:999px;padding:12px 20px}
+
 /* ---------- 14. Skala tipografi tunggal (otomatis dari build.py) ---------- */
-:root .app-header h1{font-size:16px;font-weight:600;line-height:1.25;letter-spacing:-.01em;text-transform:none}
+:root .app-header h1{font-size:17px;font-weight:600;line-height:1.25;letter-spacing:-.01em;text-transform:none}
 :root .hh-row h1{font-size:17px;font-weight:600;line-height:1.25;letter-spacing:-.01em;text-transform:none}
 :root .login-card h1{font-size:20px;font-weight:600;letter-spacing:-.015em;text-transform:none}
 :root .modal h2,
@@ -4677,8 +4760,8 @@ body.history-page .toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 :root .group-title,
 :root .cek-sheet,
 :root .ds-h h2,
-:root .ds-top .ds-sheet{font-size:14px;font-weight:600;color:var(--text);text-transform:none;letter-spacing:0}
-:root .subgroup-label{font-size:12px;font-weight:600;text-transform:none;letter-spacing:.02em}
+:root .ds-top .ds-sheet{font-size:16px;font-weight:600;color:var(--text);text-transform:none;letter-spacing:0}
+:root .subgroup-label{font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:.02em}
 :root .fl-head,
 :root .srt-label{font-size:12px;font-weight:600;text-transform:none;letter-spacing:.02em;color:var(--muted)}
 :root .field label,
@@ -4863,5 +4946,6 @@ body.history-page .toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 :root #cekInput::placeholder{font-family:var(--font);font-size:14px;font-weight:400;text-transform:none}
 </style>
 <!-- UI-LAYER:end -->
+
 </body>
 </html>
