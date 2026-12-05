@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="favicon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0F6E51">
+<script>(function(){try{if(/[?&]embed=1(&|$)/.test(location.search)&&window.parent!==window)document.documentElement.classList.add('embed');}catch(e){}})();</script>
 <script src="config.js"></script>
 <!-- UI-FONTS:begin -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1300,6 +1301,14 @@ const Auth = (function () {
   .exp-bar[hidden]{display:none;}
   .exp-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s;}
   .sheet-actions button:disabled{opacity:.5;}
+
+  /* ---------- Mode tertanam (ditampilkan di dalam menu Tabel aplikasi utama): header induk sudah ada ---------- */
+  html.embed #btnBack, html.embed .hh-row h1, html.embed .hh-spacer, html.embed #sheetPick{display:none !important;}
+  html.embed .hist-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;}
+  html.embed .hh-row{display:contents;}
+  html.embed .hist-toolbar{order:-1;flex:1 1 0;min-width:0;margin-top:0;}
+  html.embed .hh-menu{font-size:0 !important;gap:0;padding:0 10px;}
+  html.embed .flt-bar{order:5;flex:1 0 100%;margin-top:0;}
 </style>
 </head>
 <body class="history-page">
@@ -2962,6 +2971,38 @@ const Tindakan = (function () {
 
   document.addEventListener('DOMContentLoaded', init);
 
+  /* ---------- Mode tertanam: halaman ini dibuka di dalam iframe menu "Tabel" aplikasi utama ---------- */
+  // Pesan (satu asal, hanya dari jendela induk):
+  //   induk -> sini : sheet {key, sheets} | labels {sheets} | refresh
+  //   sini -> induk : ready (sudah masuk) | changed (data diubah) | locked (sesi habis / keluar)
+  const EMBED = document.documentElement.classList.contains('embed');
+  function notifyParent(type) {
+    if (!EMBED) return;
+    try { window.parent.postMessage({ mac: 'tabel', type: type }, location.origin); } catch (e) { /* abaikan */ }
+  }
+  if (EMBED) {
+    window.addEventListener('message', function (e) {
+      if (e.source !== window.parent || e.origin !== location.origin) return;
+      const d = e.data;
+      if (!d || d.mac !== 'tabel') return;
+      try {
+        if (d.type === 'sheet') {
+          Sheets.apply(d.sheets);
+          if (Sheets.set(d.key) && Auth.user) { renderSheetChip(); onSheetChange(); }
+        } else if (d.type === 'labels') {
+          Sheets.apply(d.sheets);
+        } else if (d.type === 'refresh') {
+          if (!Auth.user || loading || bulkMode || document.querySelector('.overlay:not([hidden])')) return;
+          refresh();
+        }
+      } catch (err) { if (window.console) console.error('embed message', err); }
+    });
+    // Tema diganti di jendela induk: terapkan di sini juga
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'mac_theme_v1' || e.key === null) { try { Theme.set(Theme.mode()); } catch (err) { /* abaikan */ } }
+    });
+  }
+
   function init() {
     document.getElementById('btnRefresh').addEventListener('click', refresh);
     Exporter.init();
@@ -3005,10 +3046,12 @@ const Tindakan = (function () {
     Sheets.sync();
     resetData();
     fetchPage(0, pageSize, false);
+    notifyParent('ready');
   }
 
   // Keluar / sesi berakhir: buang data dari memori dan layar supaya tidak terlihat petugas berikutnya.
   function onLockedOut() {
+    notifyParent('locked');
     closeAllDialogs();
     resetData();
     const search = document.getElementById('histSearch');
@@ -3707,6 +3750,7 @@ const Tindakan = (function () {
       if (res && res.status === 'ok') {
         applyCekRecord(r, res.record);
         Feedback.ok(); showToast('✓ Berhasil dicek: ' + (r.namaAset || 'aset'));
+        notifyParent('changed');
         render(); flashRow(id);
       } else if (res && res.status === 'already') {
         applyCekRecord(r, res.record);
@@ -3906,6 +3950,7 @@ const Tindakan = (function () {
     closeEdit();
     render();
     showToast('Perubahan disimpan.');
+    notifyParent('changed');
   }
 
   function onEditError() {
@@ -3970,6 +4015,7 @@ const Tindakan = (function () {
       if (navigator.vibrate) navigator.vibrate(50);
       render();
       showToast('Data dihapus.');
+      notifyParent('changed');
     }, () => {
       endDelete();
       setMarked(null);
@@ -4097,6 +4143,7 @@ const Tindakan = (function () {
       if (navigator.vibrate) navigator.vibrate(50);
       render();
       showToast(fmt(resp.deleted || 0) + ' data dihapus.' + (missing.length ? ' ' + fmt(missing.length) + ' sudah tidak ada.' : ''));
+      notifyParent('changed');
     }, () => {
       finish();
       showToast('Gagal menghapus. Periksa koneksi lalu coba lagi.');

@@ -1128,7 +1128,7 @@ const Auth = (function () {
     <button type="button" role="tab" id="tabCek" aria-selected="false"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V4h4v2H5v1H3zm14-3h4v3h-2V6h-2V4zM3 17h2v1h2v2H3v-3zm16 0h2v3h-4v-2h2v-1zM8 8h1.5v8H8V8zm3 0h1v8h-1V8zm2.5 0H15v8h-1.5V8z"/></svg><span class="ms" aria-hidden="true">barcode_scanner</span></span><span class="nav-l">Cek Stok</span></button>
     <button type="button" role="tab" id="tabInput" aria-selected="true"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10h11v2H3v-2zm0-2h11V6H3v2zm0 8h7v-2H3v2zm15.01-3.13l.71-.71c.39-.39 1.02-.39 1.41 0l.71.71c.39.39.39 1.02 0 1.41l-.71.71-2.12-2.12zm-.71.71l-5.3 5.3V21h2.12l5.3-5.3-2.12-2.12z"/></svg><span class="ms" aria-hidden="true">edit_note</span></span><span class="nav-l">Input Aset</span></button>
     <button type="button" role="tab" id="tabCari" aria-selected="false"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 19.59V8l-6-6H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c.45 0 .85-.15 1.19-.4l-4.43-4.43c-.8.52-1.74.83-2.76.83-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5c0 1.02-.31 1.96-.83 2.75L20 19.59zM9 13c0 1.66 1.34 3 3 3s3-1.34 3-3-1.34-3-3-3-3 1.34-3 3z"/></svg><span class="ms" aria-hidden="true">find_in_page</span></span><span class="nav-l">Cari &amp; Cek</span></button>
-    <a id="btnHistory" role="link" href="tabel.html" target="_blank" rel="noopener" aria-label="Buka tabel data"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 10.02h5V21h-5zM17 21h3c1.1 0 2-.9 2-2v-9h-5v11zm3-18H5c-1.1 0-2 .9-2 2v3h19V5c0-1.1-.9-2-2-2zM3 19c0 1.1.9 2 2 2h3V10H3v9z"/></svg><span class="ms" aria-hidden="true">table_chart</span></span><span class="nav-l">Tabel</span></a>
+    <button type="button" role="tab" id="tabTabel" aria-selected="false" aria-label="Buka tabel data" data-url="tabel.html"><span class="mi-w"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 10.02h5V21h-5zM17 21h3c1.1 0 2-.9 2-2v-9h-5v11zm3-18H5c-1.1 0-2 .9-2 2v3h19V5c0-1.1-.9-2-2-2zM3 19c0 1.1.9 2 2 2h3V10H3v9z"/></svg><span class="ms" aria-hidden="true">table_chart</span></span><span class="nav-l">Tabel</span></button>
   </nav>
 
   <main class="content">
@@ -1987,22 +1987,29 @@ const Cek = (function () {
   /* ---------- Mode tab ---------- */
   function setMode(m, quiet) {
     const prev = mode;
-    mode = (m === 'cek' || m === 'cari') ? m : (m === 'dash' && typeof Dash !== 'undefined' ? 'dash' : 'input');
+    mode = (m === 'cek' || m === 'cari') ? m
+      : (m === 'dash' && typeof Dash !== 'undefined') ? 'dash'
+      : (m === 'tabel' && typeof Tabel !== 'undefined') ? 'tabel' : 'input';
     const inCek = mode === 'cek' || mode === 'cari';
     document.body.classList.toggle('mode-cek', inCek);
     document.body.classList.toggle('sub-cari', mode === 'cari');
     document.body.classList.toggle('mode-dash', mode === 'dash');
+    document.body.classList.toggle('mode-tabel', mode === 'tabel');
     $('cekView').hidden = !inCek;
     const dv = document.getElementById('dashView'); if (dv) dv.hidden = mode !== 'dash';
+    const tv = document.getElementById('tabelView'); if (tv) tv.hidden = mode !== 'tabel';
     $('tabInput').setAttribute('aria-selected', mode === 'input' ? 'true' : 'false');
     $('tabCek').setAttribute('aria-selected', mode === 'cek' ? 'true' : 'false');
     const tc = document.getElementById('tabCari'); if (tc) tc.setAttribute('aria-selected', mode === 'cari' ? 'true' : 'false');
     const td = document.getElementById('tabDash'); if (td) td.setAttribute('aria-selected', mode === 'dash' ? 'true' : 'false');
+    const tt = document.getElementById('tabTabel'); if (tt) tt.setAttribute('aria-selected', mode === 'tabel' ? 'true' : 'false');
     try { if (!quiet) localStorage.setItem(MODE_KEY, mode); } catch (e) {}
     if (prev === 'dash' && mode !== 'dash' && typeof Dash !== 'undefined') Dash.onLeave();
+    if (prev === 'tabel' && mode !== 'tabel' && typeof Tabel !== 'undefined') Tabel.onLeave();
     if (prev === 'cari' && mode !== 'cari') { clearSearch(); $('cekMatchOverlay').hidden = true; $('cekRecheckOverlay').hidden = true; sr.pending = null; }
     if (inCek) { onEnter(); }
     else if (mode === 'dash') { try { window.scrollTo(0, 0); } catch (e) {} Dash.onEnter(); }
+    else if (mode === 'tabel') { try { window.scrollTo(0, 0); } catch (e) {} Tabel.onEnter(); }
     else { try { window.scrollTo(0, 0); } catch (e) {} }
   }
 
@@ -2764,6 +2771,8 @@ const Cek = (function () {
       render();
     },
     onSheetChange: function () { loaded = false; ixDrop(); clearSearch(); $('cekResult').hidden = true; if (mode === 'cek' || mode === 'cari') onEnter(); else $('cekSheetLbl').textContent = Sheets.label(); },
+    // Data berubah dari menu lain (mis. Tabel): daftar & indeks pencarian dimuat ulang saat Cek Stok dibuka berikutnya
+    invalidate: function () { loaded = false; ixDrop(); },
     mode: function () { return mode; },
     setMode: setMode
   };
@@ -2854,7 +2863,7 @@ const Cek = (function () {
   .ds-attn .at-m b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .ds-attn .at-m span{display:block;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .ds-attn .kd{flex:none;margin:0;}
-  .ds-link{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg);color:var(--accent-text);font-size:13px;font-weight:800;letter-spacing:.03em;text-decoration:none;}
+  .ds-link{display:flex;align-items:center;justify-content:center;width:100%;cursor:pointer;font-family:inherit;min-height:44px;margin-top:8px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg);color:var(--accent-text);font-size:13px;font-weight:800;letter-spacing:.03em;text-decoration:none;}
   .ds-pet{list-style:none;margin:0;padding:0;}
   .ds-pet li{display:flex;gap:8px;padding:6px 0;font-size:13.5px;}
   .ds-pet .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -2971,8 +2980,6 @@ const Dash = (function () {
       return;
     }
     const o = d.opname, p = pct(o.dicek, d.total), td = d.tindakan;
-    const history = document.getElementById('btnHistory');
-    const href = history ? history.getAttribute('href') : '#';
     body.innerHTML =
       '<div class="ds-kpis">' +
         '<div class="ds-kpi"><span class="k-l">Total aset</span><span class="k-v">' + n(d.total) + '</span><span class="k-s">+' + n(d.input.hariIni) + ' hari ini · ' + n(d.input.bulanIni) + ' bulan ini</span></div>' +
@@ -2984,7 +2991,7 @@ const Dash = (function () {
       '<section class="ds-card"><div class="ds-h"><h2>Kondisi aset</h2></div>' + donut(d) + '</section>' +
       '<section class="ds-card"><div class="ds-h"><h2>Aktivitas 14 hari</h2></div>' + activity(d) + '</section>' +
       '<section class="ds-card"><div class="ds-h"><h2>Perlu perhatian</h2><span class="ds-sub">' + n(d.perhatianTotal) + ' aset</span></div>' + attention(d) +
-        '<a class="ds-link" href="' + esc(href) + '" target="_blank" rel="noopener">Buka tabel data</a></section>' +
+        '<button type="button" class="ds-link" data-go="tabel">Buka tabel data</button></section>' +
       '<section class="ds-card"><div class="ds-h"><h2>Per kategori</h2></div>' + hbars(d.kategori) + '</section>' +
       '<section class="ds-card"><div class="ds-h"><h2>Per lantai</h2></div>' + hbars(d.lantai) + '</section>' +
       '<section class="ds-card"><div class="ds-h"><h2>Per divisi</h2></div>' + hbars(d.divisi) + '</section>' +
@@ -3024,6 +3031,8 @@ const Dash = (function () {
     $('dsRefresh').addEventListener('click', load);
     $('dsRetry').addEventListener('click', load);
     $('dsBody').addEventListener('click', function (e) {
+      // "Buka tabel data": tampil di dalam aplikasi (menu Tabel), bukan tab baru
+      if (e.target.closest && e.target.closest('[data-go="tabel"]')) { if (typeof Tabel !== 'undefined') Tabel.open(); return; }
       const b = e.target.closest ? e.target.closest('.ds-col') : null;
       const c = cache[curSheet];
       if (!b || !c) return;
@@ -3049,6 +3058,170 @@ const Dash = (function () {
 <script>
 /* Halaman dibuka kembali di tab Dasbor: Cek (dimuat lebih dulu) belum mengenal Dash saat memulihkan tab */
 try { if (localStorage.getItem('mac_mode_v1') === 'dash') Cek.setMode('dash', true); } catch (e) {}
+</script>
+
+
+<style>
+  /* ---- Tabel tertanam: tampil di dalam aplikasi; header induk + bar navigasi bawah tetap ---- */
+  body.mode-tabel .content, body.mode-tabel .app-footer{display:none !important;}
+  body.mode-tabel{overflow:hidden;}
+  body.mode-tabel #app{height:100dvh;min-height:0;}
+  .tb-view{
+    position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:stretch;background:var(--surface);
+    padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));
+  }
+  .tb-view[hidden]{display:none;}
+  body.kb-open .tb-view{padding-bottom:0;}
+  .tb-frame{flex:1 1 0;min-width:0;align-self:stretch;width:100%;height:auto;border:0;background:var(--surface);display:block;}
+  .tb-load{
+    position:absolute;inset:0 0 calc(var(--nav-h) + env(safe-area-inset-bottom)) 0;z-index:2;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    background:var(--surface);color:var(--muted);font-size:14px;text-align:center;padding:24px;
+  }
+  body.kb-open .tb-load{bottom:0;}
+  .tb-load[hidden]{display:none;}
+  .tb-load p{margin:0;}
+  .tb-spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);animation:savespin .8s linear infinite;}
+  .tb-load .btn-secondary{flex:none;padding:12px 18px;}
+  .tb-load .btn-secondary[hidden]{display:none;}
+  @media (prefers-reduced-motion: reduce){.tb-spin{animation:none;}}
+</style>
+
+<section id="tabelView" class="tb-view" hidden aria-label="Tabel data">
+  <iframe id="tabelFrame" class="tb-frame" title="Tabel data"></iframe>
+  <div id="tabelLoad" class="tb-load" role="status" aria-live="polite" hidden>
+    <div class="tb-spin" aria-hidden="true"></div>
+    <p>Memuat tabel…</p>
+    <button type="button" id="tabelRetry" class="btn-secondary" hidden>Muat ulang</button>
+  </div>
+</section>
+
+<script>
+/* Tabel — halaman Tabel Data ditampilkan di dalam aplikasi utama (iframe satu domain), bukan tab baru.
+ *
+ * Mengapa iframe: halaman Tabel sudah mandiri (filter, ekspor, label barcode, edit/hapus massal, cek stok ketuk dua kali);
+ * dibungkus apa adanya menjaga semua perilaku itu tanpa risiko bentrok nama/ID dengan halaman input.
+ * Sesi login dipakai bersama lewat localStorage (satu domain). Tabel dimuat SEKALI (saat pertama dibuka), lalu
+ * disembunyikan/ditampilkan, jadi filter, urutan, dan posisi gulir terjaga saat berpindah tab.
+ *
+ * Pesan antar-jendela (postMessage, hanya satu asal):
+ *   induk  -> tabel : sheet {key, sheets} | labels {sheets} | refresh
+ *   tabel  -> induk : ready | changed (data diubah: segarkan angka header + daftar Cek Stok) | locked (sesi habis)
+ * Keluar / sesi habis: iframe dikosongkan (about:blank) supaya data tidak tertinggal di memori.
+ * Bila aplikasi dibuka lewat Apps Script /exec (jalur cadangan, APP_STATIC=false), Tabel tetap dibuka di tab baru seperti sebelumnya.
+ * Tema: pilihan tema ada di localStorage; perubahan di salah satu jendela ikut diterapkan di jendela lain lewat event "storage".
+ */
+const Tabel = (function () {
+  const $ = id => document.getElementById(id);
+  const SLOW_MS = 10000;           // belum siap sampai sekian ms -> tampilkan tombol "Muat ulang"
+  const REFRESH_AFTER_MS = 20000;  // kembali ke tab Tabel setelah selama ini -> data disegarkan
+  let active = false, mounted = false, leftAt = 0, slowTimer = null, changeTimer = null;
+
+  function rawUrl() {
+    const b = $('tabTabel');
+    return (b && b.getAttribute('data-url')) || 'tabel.html';
+  }
+  function embedUrl() {
+    const u = rawUrl();
+    return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'embed=1';
+  }
+  function frameWin() {
+    const f = $('tabelFrame');
+    return f ? f.contentWindow : null;
+  }
+  function post(msg) {
+    const w = frameWin();
+    if (!mounted || !w) return;
+    try { w.postMessage(Object.assign({ mac: 'tabel' }, msg), location.origin); } catch (e) { /* abaikan */ }
+  }
+  function sheetsPayload() {
+    return Sheets.list().map(function (x) { return { key: x.key, label: x.label }; });
+  }
+
+  function setLoading(on) {
+    clearTimeout(slowTimer);
+    $('tabelLoad').hidden = !on;
+    $('tabelRetry').hidden = true;
+    if (on) slowTimer = setTimeout(function () { $('tabelRetry').hidden = false; }, SLOW_MS);
+  }
+
+  function mount() {
+    if (mounted || !Auth.user) return;
+    mounted = true;
+    setLoading(true);
+    $('tabelFrame').src = embedUrl();
+  }
+
+  function unmount() {
+    mounted = false;
+    clearTimeout(changeTimer);
+    setLoading(false);
+    $('tabelFrame').src = 'about:blank';
+  }
+
+  // Tombol menu Tabel / tautan dari Dasbor
+  function open() {
+    if (window.APP_STATIC === false) { window.open(rawUrl(), '_blank', 'noopener'); return; }
+    Cek.setMode('tabel');
+  }
+
+  window.addEventListener('message', function (e) {
+    const w = frameWin();
+    if (!mounted || !w || e.source !== w || e.origin !== location.origin) return;
+    const d = e.data;
+    if (!d || d.mac !== 'tabel') return;
+    if (d.type === 'ready') {
+      setLoading(false);
+      post({ type: 'sheet', key: Sheets.get(), sheets: sheetsPayload() });   // sheet bisa berganti saat tabel masih memuat
+    } else if (d.type === 'changed') {
+      // data diedit/dihapus/dicek di tabel: angka header, daftar Cek Stok, dan data terakhir ikut disegarkan
+      clearTimeout(changeTimer);
+      changeTimer = setTimeout(function () {
+        try { Cek.invalidate(); } catch (err) { /* abaikan */ }
+        try { loadInitial(); } catch (err) { /* abaikan */ }
+      }, 400);
+    } else if (d.type === 'locked') {
+      if (Auth.user) Auth.logout();
+    }
+  });
+
+  // Tema diganti di jendela lain (mis. menu di dalam tabel): terapkan juga di sini
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'mac_theme_v1' || e.key === null) { try { Theme.set(Theme.mode()); } catch (err) { /* abaikan */ } }
+  });
+
+  function bind() {
+    const t = $('tabTabel');
+    if (t) t.addEventListener('click', open);
+    $('tabelRetry').addEventListener('click', function () {
+      if (!Auth.user) return;
+      mounted = false;
+      mount();
+    });
+  }
+  bind();
+
+  return {
+    open: open,
+    isActive: function () { return active; },
+    onEnter: function () {
+      active = true;
+      if (!Auth.user) return;
+      if (!mounted) { mount(); return; }
+      if (Date.now() - leftAt > REFRESH_AFTER_MS) post({ type: 'refresh' });
+    },
+    onLeave: function () { active = false; leftAt = Date.now(); },
+    onLogin: function () { if (active) mount(); },
+    onLogout: function () { unmount(); },
+    refresh: function () { post({ type: 'refresh' }); },
+    onSheetChange: function () { post({ type: 'sheet', key: Sheets.get(), sheets: sheetsPayload() }); },
+    onLabels: function () { post({ type: 'labels', sheets: sheetsPayload() }); }
+  };
+})();
+</script>
+<script>
+/* Halaman dibuka kembali di tab Tabel: Cek (dimuat lebih dulu) belum mengenal Tabel saat memulihkan tab */
+try { if (localStorage.getItem('mac_mode_v1') === 'tabel' && window.APP_STATIC !== false) Cek.setMode('tabel', true); } catch (e) {}
 </script>
 
 
@@ -3303,8 +3476,9 @@ try { if (localStorage.getItem('mac_mode_v1') === 'dash') Cek.setMode('dash', tr
     loadInitial();
     if ((typeof Cek !== 'undefined')) Cek.onSheetChange();
     if ((typeof Dash !== 'undefined')) Dash.onSheetChange();
+    if ((typeof Tabel !== 'undefined')) Tabel.onSheetChange();
     const md = (typeof Cek !== 'undefined') ? Cek.mode() : 'input';
-    showToast((md === 'cek' ? 'Cek stok: ' : md === 'cari' ? 'Cari & Cek: ' : md === 'dash' ? 'Dasbor: ' : 'Simpan ke: ') + Sheets.label());
+    showToast((md === 'cek' ? 'Cek stok: ' : md === 'cari' ? 'Cari & Cek: ' : md === 'dash' ? 'Dasbor: ' : md === 'tabel' ? 'Tabel: ' : 'Simpan ke: ') + Sheets.label());
   }
 
   let initSeq = 0;
@@ -3321,10 +3495,12 @@ try { if (localStorage.getItem('mac_mode_v1') === 'dash') Cek.setMode('dash', tr
   }
 
   // Tombol REFRESH: muat ulang angka ringkasan, daftar pilihan, dan 10 data terakhir.
+  // Di tab Tabel, isi tabel (di dalam aplikasi) ikut dimuat ulang.
   function refreshNow() {
     const b = document.getElementById('btnRefresh');
     if (b.classList.contains('spin')) return;
     b.classList.add('spin'); b.disabled = true;
+    if ((typeof Tabel !== 'undefined') && Tabel.isActive()) Tabel.refresh();
     loadInitial((ok) => {
       b.classList.remove('spin'); b.disabled = false;
       if (ok) showToast('Data diperbarui');
@@ -3408,12 +3584,14 @@ try { if (localStorage.getItem('mac_mode_v1') === 'dash') Cek.setMode('dash', tr
     const md = (typeof Cek !== 'undefined') ? Cek.mode() : 'input';
     if (md === 'cek' || md === 'cari') $('cekSheetLbl').textContent = Sheets.label();
     const ds = document.getElementById('dsSheet'); if (ds) ds.textContent = Sheets.label();
+    if ((typeof Tabel !== 'undefined')) Tabel.onLabels();
   }
 
   function onLoggedIn() {
     Sheets.sync();
     if ((typeof Cek !== 'undefined')) Cek.onLogin();
     if ((typeof Dash !== 'undefined')) Dash.onLogin();
+    if ((typeof Tabel !== 'undefined')) Tabel.onLogin();
     updateScanHint();
     renderPetugasStatus();
     loadInitial();
@@ -3431,6 +3609,7 @@ try { if (localStorage.getItem('mac_mode_v1') === 'dash') Cek.setMode('dash', tr
   function onLockedOut() {
     if ((typeof Cek !== 'undefined')) Cek.onLogout();
     if ((typeof Dash !== 'undefined')) Dash.onLogout();
+    if ((typeof Tabel !== 'undefined')) Tabel.onLogout();
     isSaving = false;
     setSaveButtonState(false);
     pendingSaveData = null;
