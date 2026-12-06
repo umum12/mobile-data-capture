@@ -4885,5 +4885,172 @@ body.history-page .toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 </style>
 <!-- UI-LAYER:end -->
 
+<!-- UI-POLISH:begin -->
+<!-- Lapisan penyempurnaan visual (dimuat setelah UiLayer). Hanya CSS: tidak mengubah ID, class berfungsi, data, alur, maupun hak akses. -->
+<style id="ui-polish">
+/* ============ 1. Token: elevasi, radius, gerak ============ */
+:root{
+  --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:24px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --sh-1:0 1px 2px rgba(16,24,20,.06),0 1px 1px rgba(16,24,20,.04);
+  --sh-2:0 4px 14px rgba(16,24,20,.08),0 1px 3px rgba(16,24,20,.06);
+  --sh-3:0 12px 32px rgba(16,24,20,.16),0 2px 8px rgba(16,24,20,.08);
+  --ring:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent);
+  --glass:color-mix(in srgb,var(--surface) 84%,transparent);
+  --page-max:760px;
+}
+:root[data-theme=dark]{--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 6px 18px rgba(0,0,0,.45);--sh-3:0 16px 40px rgba(0,0,0,.6)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 6px 18px rgba(0,0,0,.45);--sh-3:0 16px 40px rgba(0,0,0,.6)}}
+
+html{scroll-behavior:smooth}
+body{background:var(--bg);text-rendering:optimizeLegibility}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0}
+
+/* ============ 2. Header: kaca tembus, rapi, menempel di atas ============ */
+.app-header{position:sticky;top:0;z-index:50;background:var(--glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
+.hdr-logo{box-shadow:var(--sh-1);border-radius:12px}
+.app-header h1{font-weight:800;letter-spacing:-.01em}
+.hicon{transition:background-color .15s,color .15s,transform .1s}
+.hicon:hover{background:var(--accent-bg);color:var(--accent-text)}
+.stats b{font-variant-numeric:tabular-nums}
+.sheet-sel{background:var(--surface);box-shadow:var(--sh-1);transition:border-color .15s,box-shadow .15s}
+.sheet-sel:focus-within{border-color:var(--accent);box-shadow:var(--ring)}
+#btnRenameSheet{box-shadow:var(--sh-1);transition:background-color .15s,transform .1s}
+#btnRenameSheet:active{transform:scale(.94)}
+
+/* ============ 3. Navigasi bawah: melayang, indikator lembut ============ */
+.mode-tabs{background:var(--glass);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);border-top:1px solid color-mix(in srgb,var(--border) 80%,transparent);box-shadow:0 -6px 20px rgba(16,24,20,.05)}
+.mode-tabs button,.mode-tabs>a{transition:color .15s}
+.mode-tabs button .mi-w{transition:background-color .2s var(--ease),transform .2s var(--ease)}
+.mode-tabs button:active .mi-w{transform:scale(.92)}
+.mode-tabs button[aria-selected=true] .mi-w{background:var(--accent-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent)}
+.mode-tabs button:hover:not([aria-selected=true]){color:var(--text)}
+
+/* ============ 4. Footer simpan ============ */
+.app-footer{background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid color-mix(in srgb,var(--border) 80%,transparent)}
+.save-btn{border-radius:var(--r-lg);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 92%,#fff),var(--accent));box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .1s,box-shadow .2s,filter .15s}
+.save-btn:hover:not(:disabled){filter:brightness(1.06)}
+.save-btn:disabled:not([data-state]){box-shadow:none;filter:saturate(.4);opacity:.55}
+.save-btn[data-state=done]{background:linear-gradient(180deg,#14805f,#0b5a43)}
+
+/* ============ 5. Kartu & grup ============ */
+.group,.ds-card,.cek-card,.cek-scope,.cek-top{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh-1);border:1px solid color-mix(in srgb,var(--border) 85%,transparent)}
+.group{transition:box-shadow .2s}
+.group:focus-within{box-shadow:var(--sh-2)}
+.group-header{border-radius:var(--r-lg) var(--r-lg) 0 0}
+.group-title{display:flex;align-items:center;gap:8px;letter-spacing:-.005em}
+.pill{padding:3px 10px;font-weight:600}
+.subgroup-label{display:flex;align-items:center;gap:8px}
+.subgroup-label::after{content:"";flex:1;height:1px;background:var(--border);opacity:.7}
+
+/* ============ 6. Formulir ============ */
+.field input,.field textarea,.field select{min-height:48px;background-color:var(--surface-2);border-color:transparent;box-shadow:inset 0 0 0 1px var(--border);border-radius:var(--r-md);transition:box-shadow .15s,background-color .15s}
+.field input:hover,.field select:hover,.field textarea:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,var(--border))}
+.field input:focus,.field textarea:focus,.field select:focus{background-color:var(--surface);box-shadow:inset 0 0 0 1.5px var(--accent),var(--ring);border-color:transparent}
+.field input::placeholder,.field textarea::placeholder{color:color-mix(in srgb,var(--muted) 70%,transparent)}
+.field .req-box,.field select.req-box{box-shadow:inset 0 0 0 1.5px #e08a8a}
+.field label{letter-spacing:.005em}
+.hint-text{color:var(--muted);line-height:1.45}
+.chip,.chip-manual{background:var(--surface);box-shadow:var(--sh-1);transition:background-color .15s,color .15s,border-color .15s,transform .1s,box-shadow .15s}
+.chip:hover:not(.active){border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:var(--accent-bg)}
+.chip.active{box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent)}
+.check-btn,.foto-btn,.cek-cam{transition:background-color .15s,transform .1s}
+.check-btn:hover,.foto-btn:hover,.cek-cam:hover{background:color-mix(in srgb,var(--accent-bg) 70%,var(--accent) 12%)}
+.cam-btn{border-radius:12px;transition:background-color .15s,transform .1s}
+.cam-btn:active{transform:scale(.92);background:var(--accent-bg)}
+
+/* ============ 7. Tombol umum ============ */
+.btn-primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 92%,#fff),var(--accent));box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 28%,transparent);border-radius:var(--r-md)}
+.btn-secondary{border-radius:var(--r-md);box-shadow:var(--sh-1)}
+.btn-danger{border-radius:var(--r-md)}
+.cek-go{box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 26%,transparent)}
+
+/* ============ 8. Dialog / modal: bottom-sheet di HP ============ */
+.overlay{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.modal{border-radius:var(--r-xl);box-shadow:var(--sh-3);border:1px solid color-mix(in srgb,var(--border) 70%,transparent)}
+.modal-icon{border-radius:50%}
+@media(max-width:560px){
+  .overlay{align-items:flex-end!important}
+  .modal{border-radius:var(--r-xl) var(--r-xl) 0 0;width:100%!important;max-width:100%!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:no-preference){
+  .overlay:not([hidden]){animation:uiFade .18s ease-out}
+  .modal{animation:uiRise .26s var(--ease)}
+  @keyframes uiFade{from{opacity:0}}
+  @keyframes uiRise{from{opacity:0;transform:translateY(18px) scale(.985)}}
+  .toast{animation:uiToast .24s var(--ease)}
+  @keyframes uiToast{from{opacity:0;transform:translateY(10px)}}
+  .group,.cek-card,.ds-card{animation:uiIn .3s var(--ease) both}
+  @keyframes uiIn{from{opacity:0;transform:translateY(6px)}}
+}
+
+/* ============ 9. Toast ============ */
+.toast{box-shadow:var(--sh-3);border-radius:var(--r-md);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+/* ============ 10. Cek Stok & Dashboard ============ */
+.cek-bar{border-radius:99px;overflow:hidden;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border)}
+.cek-bar>*{border-radius:99px;transition:width .5s var(--ease)}
+.cek-pct{font-variant-numeric:tabular-nums}
+.ds-kpi{border-radius:var(--r-md)}
+.ds-kpi .k-v{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ds-link{border-radius:var(--r-md)}
+#cekSearchList>li,.ci{transition:background-color .15s}
+#cekSearchList>li:hover{background:var(--accent-bg)}
+.ci-act{border-radius:12px}
+
+/* ============ 11. Riwayat / Tabel ============ */
+.hist-header{background:var(--glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
+.hist-table th{position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--border)}
+.hist-table tbody tr{transition:background-color .12s}
+.hist-table tbody tr:hover td{background:color-mix(in srgb,var(--accent-bg) 55%,transparent)}
+.hist-table td{border-color:color-mix(in srgb,var(--border) 70%,transparent)}
+.badge{border-radius:99px;padding:2px 9px}
+.hist-toolbar input,.hh-menu,.tool-btn,.icon-btn{transition:border-color .15s,box-shadow .15s,background-color .15s}
+.hh-menu:hover,.tool-btn:hover,.icon-btn:hover{background:var(--accent-bg);border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
+
+/* ============ 12. Kamera pemindai ============ */
+.cam-top,.cam-bottom{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:rgba(8,12,10,.62)}
+.cam-title{font-weight:700;letter-spacing:0}
+.cam-top button{border-radius:50%;background:rgba(255,255,255,.16);transition:background-color .15s,transform .1s}
+.cam-top button:active{transform:scale(.92)}
+.cam-zoom{border-radius:99px!important;width:auto!important}
+.cam-reticle{border-radius:22px;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 100vmax rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.12) inset}
+.cam-banner{border-radius:var(--r-md);background:rgba(10,16,14,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:var(--sh-3)}
+.cam-photo,.cam-done{border-radius:14px;letter-spacing:.01em;font-weight:700}
+@media(prefers-reduced-motion:no-preference){.cam-banner:not([hidden]){animation:uiToast .22s var(--ease)}}
+
+/* ============ 13. Skeleton & scrollbar ============ */
+.cek-skel i{border-radius:8px}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 40%,transparent);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+
+/* ============ 14. Layar lebih lebar: konten terpusat, nyaman ============ */
+@media(min-width:760px){
+  .content{max-width:var(--page-max);margin-inline:auto;width:100%}
+  .group{margin-left:0;margin-right:0;margin-top:16px}
+  .app-header{padding-inline:max(20px,calc((100% - var(--page-max))/2))}
+  .mode-tabs{left:50%;right:auto;width:min(560px,calc(100% - 32px));transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));height:var(--nav-h);padding-bottom:0;border:1px solid var(--border);border-radius:24px;box-shadow:var(--sh-3)}
+  .mode-tabs button{min-height:var(--nav-h)}
+  .app-footer{left:50%;right:auto;width:min(var(--page-max),100%);transform:translateX(-50%);bottom:calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--sh-2);padding:10px 12px}
+  .content{padding-bottom:calc(var(--nav-h) + 150px)}
+  .toast{bottom:calc(var(--nav-h) + 150px)}
+  body.history-page .mode-tabs{display:none}
+  body.history-page .content{max-width:none}
+}
+@media(min-width:1100px){
+  :root{--page-max:840px}
+}
+@media(hover:none){.chip:hover:not(.active),.check-btn:hover,.foto-btn:hover,.cek-cam:hover{background:inherit}}
+
+/* ============ 15. Gerak dikurangi ============ */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+@media print{.mode-tabs,.app-footer,.toast{display:none!important}}
+</style>
+<!-- UI-POLISH:end -->
+
 </body>
 </html>
