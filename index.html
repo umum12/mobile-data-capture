@@ -5149,7 +5149,7 @@ body{background:var(--bg);text-rendering:optimizeLegibility}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0}
 
 /* ============ 2. Header: kaca tembus, rapi, menempel di atas ============ */
-.app-header{position:sticky;top:0;z-index:50;background:var(--glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
+.app-header{position:sticky;top:0;z-index:50}
 .hdr-logo{box-shadow:var(--sh-1);border-radius:12px}
 .app-header h1{font-weight:800;letter-spacing:-.01em}
 .hicon{transition:background-color .15s,color .15s,transform .1s}
@@ -5183,7 +5183,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0}
 .group-title{display:flex;align-items:center;gap:8px;letter-spacing:-.005em}
 .pill{padding:3px 10px;font-weight:600}
 .subgroup-label{display:flex;align-items:center;gap:8px}
-.subgroup-label::after{content:"";flex:1;height:1px;background:var(--border);opacity:.7}
 
 /* ============ 6. Formulir ============ */
 .field input,.field textarea,.field select{min-height:48px;background-color:var(--surface-2);border-color:transparent;box-shadow:inset 0 0 0 1px var(--border);border-radius:var(--r-md);transition:box-shadow .15s,background-color .15s}
@@ -5200,6 +5199,19 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0}
 .check-btn:hover,.foto-btn:hover,.cek-cam:hover{background:color-mix(in srgb,var(--accent-bg) 70%,var(--accent) 12%)}
 .cam-btn{border-radius:12px;transition:background-color .15s,transform .1s}
 .cam-btn:active{transform:scale(.92);background:var(--accent-bg)}
+
+/* Penanda kolom identitas: Serial Number & No. Inventaris tetap berwarna beda (border + isi) */
+.field.accent-serial input,.accent-serial input{background-color:color-mix(in srgb,var(--serial) 9%,var(--surface));box-shadow:inset 0 0 0 2px var(--serial)}
+.field.accent-inventaris input,.accent-inventaris input{background-color:color-mix(in srgb,var(--inventaris) 9%,var(--surface));box-shadow:inset 0 0 0 2px var(--inventaris)}
+.accent-serial input:focus{background-color:color-mix(in srgb,var(--serial) 6%,var(--surface));box-shadow:inset 0 0 0 2px var(--serial),0 0 0 4px color-mix(in srgb,var(--serial) 25%,transparent)}
+.accent-inventaris input:focus{background-color:color-mix(in srgb,var(--inventaris) 6%,var(--surface));box-shadow:inset 0 0 0 2px var(--inventaris),0 0 0 4px color-mix(in srgb,var(--inventaris) 25%,transparent)}
+.accent-serial>label,.accent-inventaris>label{display:flex;align-items:center;gap:6px}
+.accent-serial>label::before,.accent-inventaris>label::before{content:"";width:10px;height:10px;border-radius:3px;flex:none}
+.accent-serial>label::before{background:var(--serial)}
+.accent-inventaris>label::before{background:var(--inventaris)}
+/* Ikon tab aktif harus terbaca */
+.mode-tabs button[aria-selected=true],.mode-tabs button[aria-selected=true] .mi-w,.mode-tabs button[aria-selected=true] .ms{color:var(--accent-text)}
+.mode-tabs button[aria-selected=true] .mi{stroke:currentColor}
 
 /* ============ 7. Tombol umum ============ */
 .btn-primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 92%,#fff),var(--accent));box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 28%,transparent);border-radius:var(--r-md)}
@@ -5241,7 +5253,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0}
 .ci-act{border-radius:12px}
 
 /* ============ 11. Riwayat / Tabel ============ */
-.hist-header{background:var(--glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
 .hist-table th{position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--border)}
 .hist-table tbody tr{transition:background-color .12s}
 .hist-table tbody tr:hover td{background:color-mix(in srgb,var(--accent-bg) 55%,transparent)}
